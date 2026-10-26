@@ -1,0 +1,129 @@
+package work.osmosis.gold.source;
+
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+/**
+ * The Syndicate's Facebook page, read the way a search engine sees it. A logged-out browser only gets the login
+ * wall, but a crawler is shown the page's newest post with its publish time and picture, which is all Gold needs.
+ */
+@Component
+public class FacebookPage {
+
+    /** A post with its picture: ids, Facebook's publish time, and a short-lived address of the picture. */
+    public record Post(String id, String photoId, Instant postedAt, String imageUrl) {
+    }
+
+    private static final Pattern STORY = Pattern.compile("\"post_id\":\"(\\d+)\",\"creation_time\":(\\d{10})");
+    private static final Pattern PHOTO = Pattern.compile("\"__typename\":\"Photo\",\"__isNode\":\"Photo\",\"id\":\"(\\d+)\"");
+    private static final Pattern IMAGE = Pattern.compile("\"uri\":\"(https:\\\\/\\\\/scontent[^\"]+)\"");
+
+    private final String pageUrl;
+    private final String userAgent;
+    private final HttpClient http = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(10))
+            .followRedirects(HttpClient.Redirect.NEVER)
+            .build();
+
+    public FacebookPage(@Value("${gold.facebook.page-url}") String pageUrl,
+            @Value("${gold.facebook.user-agent}") String userAgent) {
+        this.pageUrl = pageUrl;
+        this.userAgent = userAgent;
+    }
+
+    /** The posts the page shows now, newest first. Throws when Facebook answers with anything but the page. */
+    public List<Post> latest() throws IOException, InterruptedException {
+        HttpResponse<String> res = http.send(request(pageUrl), HttpResponse.BodyHandlers.ofString());
+        // Facebook moves its own addresses around (/jjsjo/posts/ began sending to /jjsjo/ on 2026-10-26), so a hop
+        // or two within www.facebook.com is followed. Anywhere else, such as a login page, is a failure.
+        for (int hops = 0; hops < 3 && res.statusCode() / 100 == 3; hops++) {
+            URI next = res.headers().firstValue("location").map(l -> URI.create(pageUrl).resolve(l)).orElse(null);
+            if (next == null || !"https".equals(next.getScheme()) || !"www.facebook.com".equals(next.getHost())
+                    || next.getPath().startsWith("/login")) {
+                break;
+            }
+            res = http.send(request(next.toString()), HttpResponse.BodyHandlers.ofString());
+        }
+        if (res.statusCode() != 200) {
+            throw new IOException("Facebook answered " + res.statusCode()
+                    + res.headers().firstValue("location").map(l -> " to " + l).orElse(""));
+        }
+        List<Post> posts = parse(res.body());
+        if (posts.isEmpty()) {
+            throw new IOException("Facebook's page had no posts in it (" + res.body().length() + " characters)");
+        }
+        return posts;
+    }
+
+    /** Downloads a picture. Its address expires within days, so this is done as soon as the post is seen. */
+    public byte[] download(String imageUrl) throws IOException, InterruptedException {
+        // Only formats the JDK can read: offered AVIF or WebP, the CDN sends those instead.
+        HttpRequest req = HttpRequest.newBuilder(request(imageUrl), (n, v) -> true)
+                .setHeader("Accept", "image/jpeg,image/png").build();
+        HttpResponse<byte[]> res = http.send(req, HttpResponse.BodyHandlers.ofByteArray());
+        if (res.statusCode() != 200 || res.body().length < 1000) {
+            throw new IOException("The picture could not be downloaded (" + res.statusCode() + ")");
+        }
+        return res.body();
+    }
+
+    /**
+     * Each post's id and time come together; its picture follows it in the page's data, before the next post.
+     * The same post can appear more than once (the page repeats it for different views), so ids are kept once.
+     */
+    static List<Post> parse(String html) {
+        record Mark(int at, String id, long time) {
+        }
+        List<Mark> marks = new ArrayList<>();
+        for (Matcher m = STORY.matcher(html); m.find(); ) {
+            marks.add(new Mark(m.start(), m.group(1), Long.parseLong(m.group(2))));
+        }
+        List<Post> posts = new ArrayList<>();
+        for (int i = 0; i < marks.size(); i++) {
+            Mark mark = marks.get(i);
+            if (posts.stream().anyMatch(p -> p.id().equals(mark.id()))) {
+                continue;
+            }
+            int end = marks.stream().skip(i + 1).filter(m -> !m.id().equals(mark.id())).mapToInt(Mark::at)
+                    .findFirst().orElse(html.length());
+            String section = html.substring(mark.at(), Math.min(end, mark.at() + 60_000));
+            Matcher photo = PHOTO.matcher(section);
+            Matcher image = IMAGE.matcher(section);
+            if (photo.find() && image.find()) {
+                posts.add(new Post(mark.id(), photo.group(1), Instant.ofEpochSecond(mark.time()),
+                        unescape(image.group(1))));
+            }
+        }
+        posts.sort((a, b) -> b.postedAt().compareTo(a.postedAt()));
+        return posts;
+    }
+
+    /** A string as it sits inside the page's JSON: slashes and other characters escaped. */
+    static String unescape(String s) {
+        Matcher u = Pattern.compile("\\\\u([0-9a-fA-F]{4})").matcher(s.replace("\\/", "/"));
+        StringBuilder out = new StringBuilder();
+        while (u.find()) {
+            u.appendReplacement(out, Matcher.quoteReplacement(String.valueOf((char) Integer.parseInt(u.group(1), 16))));
+        }
+        return u.appendTail(out).toString();
+    }
+
+    private HttpRequest request(String url) {
+        return HttpRequest.newBuilder(URI.create(url))
+                .timeout(Duration.ofSeconds(30))
+                .header("User-Agent", userAgent)
+                .header("Accept-Language", "en")
+                .build();
+    }
+}

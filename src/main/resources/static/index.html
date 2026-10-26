@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gold</title>
+<meta name="description" content="Today's official Jordanian gold prices per gram, 21 karat first.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F1F0EC" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12110E" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Gold">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;500;700;800&display=swap" rel="stylesheet">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/brand.css">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<div class="field" id="field"></div>
+<div class="wrap">
+  <header class="bar" id="topbar">
+    <h1><span class="logo" aria-hidden="true"></span>Gold</h1>
+    <button class="btn small" id="pushon" type="button" hidden><span class="bell" aria-hidden="true"></span>Notify me</button>
+  </header>
+  <main id="page">
+    <div id="problem" class="notice" role="status" hidden></div>
+    <p id="pushsay" class="notice calm" hidden></p>
+
+    <div class="layout">
+      <section class="hero" id="hero" aria-labelledby="herolabel">
+        <p class="label" id="herolabel">21 karat, sell price per gram</p>
+        <p class="price" id="price"><span class="whole">–</span></p>
+        <div class="moves">
+          <div class="move" id="movepost"><span class="delta"></span><span class="since"></span></div>
+          <div class="move" id="moveday"><span class="delta"></span><span class="since"></span></div>
+        </div>
+        <p class="meta"><span class="buy">Buy <b id="buy">–</b></span><span id="posted"></span></p>
+      </section>
+
+      <section class="panel chartpanel" aria-labelledby="charttitle">
+        <div class="charthead">
+          <h2 id="charttitle">21 karat over time</h2>
+          <p class="chartsum" id="chartsum"></p>
+          <div class="ranges" id="ranges" role="group" aria-label="Time range">
+            <button type="button" data-r="7">1W</button><button type="button" data-r="30">1M</button><button type="button" data-r="90">3M</button><button type="button" data-r="0">All</button>
+          </div>
+        </div>
+        <div class="chart" id="chart"></div>
+      </section>
+
+      <section class="panel others" aria-labelledby="otherstitle">
+        <h2 id="otherstitle" class="sr">Other karats</h2>
+        <div id="others"></div>
+      </section>
+
+      <nav class="links" id="links" aria-label="Source"></nav>
+    </div>
+    <p class="foot" id="foot"></p>
+  </main>
+</div>
+
+<dialog id="photo" aria-label="The official price picture">
+  <form method="dialog"><button class="btn small close" type="submit">Close</button></form>
+  <img id="photoimg" alt="The syndicate's price picture as posted">
+</dialog>
+
+<div id="osmosis-ver">@OSMOSIS_VERSION@</div>
+<script src="https://example.test/osmosis-badge.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

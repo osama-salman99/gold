@@ -1,0 +1,49 @@
+spring:
+  application:
+    name: gold
+  datasource:
+    # Relative to the systemd WorkingDirectory (/opt/gold), so the history survives a redeploy —
+    # the deployer only swaps the jar. WRITE_DELAY=0: a store left mid-write by a restart can fail to open again.
+    url: jdbc:h2:retry:./data/gold-db;TRACE_LEVEL_FILE=0;DB_CLOSE_ON_EXIT=FALSE;WRITE_DELAY=0
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+
+server:
+  port: 8310
+  address: 127.0.0.1
+  # Caddy terminates TLS; honour X-Forwarded-* so redirects use the external https host.
+  forward-headers-strategy: framework
+
+management:
+  server:
+    # Actuator on its own 127.0.0.1-only port, never proxied; the deployer polls it to decide rollback.
+    port: 8311
+    address: 127.0.0.1
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+logging:
+  level:
+    work.osmosis.gold: INFO
+
+gold:
+  facebook:
+    # The Syndicate's page. Facebook shows its newest post to search-engine crawlers without a login.
+    page-url: https://www.facebook.com/jjsjo/
+    user-agent: Googlebot/2.1
+  # Where the official pictures are kept, one file per post, relative to the working directory.
+  data-dir: data
+  check:
+    # Amman time. The Syndicate posts during the shop day, so it is checked often then and rarely at night.
+    day-start: "07:00"
+    day-end: "23:00"
+    day-every: 2m
+    night-every: 15m

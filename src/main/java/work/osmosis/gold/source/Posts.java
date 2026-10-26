@@ -1,0 +1,80 @@
+package work.osmosis.gold.source;
+
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Instant;
+import java.util.Optional;
+import javax.imageio.ImageIO;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+import work.osmosis.gold.domain.PricePost;
+import work.osmosis.gold.domain.PricePostRepository;
+import work.osmosis.gold.read.PriceReader;
+import work.osmosis.gold.read.Reading;
+
+/** Turns a post's picture into a stored post: the picture kept on disk, its prices read and saved. */
+@Component
+public class Posts {
+
+    private static final Logger log = LoggerFactory.getLogger(Posts.class);
+
+    private final PricePostRepository repo;
+    private final PriceReader reader = new PriceReader();
+    private final Path images;
+
+    public Posts(PricePostRepository repo, @Value("${gold.data-dir}") String dataDir) throws IOException {
+        this.repo = repo;
+        this.images = Files.createDirectories(Path.of(dataDir, "images"));
+    }
+
+    /** A post is known by its own id or by its picture's: the history import may only know the picture. */
+    public boolean known(String id, String photoId) {
+        return repo.existsById(id) || (photoId != null && repo.existsByPhotoId(photoId));
+    }
+
+    /** Keeps the picture and whatever prices can safely be read from it. Returns the post, with or without prices. */
+    @Transactional
+    public PricePost add(String id, String photoId, Instant postedAt, byte[] picture) throws IOException {
+        String file = id + extension(picture);
+        Files.write(images.resolve(file), picture);
+        PricePost post = new PricePost(id, photoId, postedAt, file);
+        read(picture).ifPresentOrElse(
+                r -> post.setPrices(r.stampedAt(),
+                        r.k24() == null ? null : r.k24().sell(), r.k24() == null ? null : r.k24().buy(),
+                        r.k21().sell(), r.k21().buy(),
+                        r.k18() == null ? null : r.k18().sell(), r.k18() == null ? null : r.k18().buy()),
+                () -> log.warn("Post {} has a picture without readable prices; kept without them", id));
+        return repo.save(post);
+    }
+
+    public Path image(PricePost post) {
+        return images.resolve(post.getImageFile());
+    }
+
+    private Optional<Reading> read(byte[] picture) {
+        try {
+            BufferedImage img = ImageIO.read(new ByteArrayInputStream(picture));
+            return img == null ? Optional.empty() : reader.read(img);
+        } catch (IOException | RuntimeException e) {
+            log.warn("Reading a picture failed: {}", e.toString());
+            return Optional.empty();
+        }
+    }
+
+    /** Facebook serves JPEG or PNG whatever the address says; the file name follows the bytes. */
+    static String extension(byte[] b) {
+        if (b.length > 4 && (b[0] & 0xff) == 0x89 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G') {
+            return ".png";
+        }
+        if (b.length > 12 && b[0] == 'R' && b[1] == 'I' && b[2] == 'F' && b[3] == 'F') {
+            return ".webp";
+        }
+        return ".jpg";
+    }
+}
