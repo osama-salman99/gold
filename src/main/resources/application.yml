@@ -15,9 +15,9 @@ spring:
       cache:
         cachecontrol:
           # With no login wall nothing marks these files uncacheable, and Cloudflare then gives every .css, .js and
-          # icon four hours in the browser, so a phone would run the old page after a deploy. no-cache makes the
-          # browser ask each time; an unchanged file comes back as a 304, which costs next to nothing.
-          no-cache: true
+          # icon four hours in the browser, so a phone would run the old page after a deploy. Cloudflare overwrites
+          # no-cache with its four hours too (seen 2026-10-26); only no-store gets through, as on the walled apps.
+          no-store: true
 
 server:
   port: 8310
