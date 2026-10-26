@@ -46,6 +46,7 @@ public final class TemplateBuilder {
         }
         for (int width : WIDTHS) {
             bucket = "@" + width;
+            downscaled = width < 0.9 * original.getWidth();
             learn(new Img(scale(original, width)), s);
         }
     }
@@ -60,15 +61,14 @@ public final class TemplateBuilder {
     }
 
     private String bucket = "";
+    /** The copy being learnt from is smaller than the picture: its small date text may not survive, which is allowed. */
+    private boolean downscaled;
 
     void learn(Img im, Sample s) {
-        if (LegacyLayout.matches(im)) {
-            LegacyLayout.learn(im, s, this);
-            return;
-        }
         ModernLayout.Found f = ModernLayout.find(im);
         if (f == null) {
-            throw new IllegalStateException(s.file() + ": layout not found");
+            learnLegacy(im, s);
+            return;
         }
         String[] karats = {"24K", "21K", "18K"};
         Price[] prices = {s.k24(), s.k21(), s.k18()};
@@ -94,7 +94,44 @@ public final class TemplateBuilder {
             }
         }
         if (s.stampedAt() != null) {
-            stamp(s, f.dateLine(), "date", "ampm");
+            stamp(s, f.dateLine(), "date", "ampm", Parse.YMD, false);
+        }
+    }
+
+    /** The white design: rows of buy price, sell price and label, a day-first date and a 24-hour time. */
+    void learnLegacy(Img im, Sample s) {
+        LegacyLayout.Found f = LegacyLayout.find(im);
+        if (f == null) {
+            throw new IllegalStateException(s.file() + bucket + ": layout not found");
+        }
+        String[] karats = {"24", "21", "18", "14"};
+        Price[] prices = {s.k24(), s.k21(), s.k18()};
+        for (int i = 0; i < f.rows().size(); i++) {
+            LegacyReader.Cells c = LegacyReader.cells(f.rows().get(i).glyphs());
+            if (c == null) {
+                throw new IllegalStateException(s.file() + bucket + ": row " + i + " not buy, sell, label");
+            }
+            if (i < 3) {
+                word(s, "wprice", c.buy(), prices[i].buy().toPlainString());
+                word(s, "wprice", c.sell(), prices[i].sell().toPlainString());
+            }
+            for (int k = 0; k < 2; k++) {
+                add("wlabel", String.valueOf(karats[i].charAt(k)), c.label().get(k));
+            }
+        }
+        if (s.stampedAt() != null) {
+            stamp(s, f.dateLine(), "wdate", "wampm", Parse.DMY, true);
+        }
+    }
+
+    void word(Sample s, String set, List<Glyph> w, String text) {
+        if (w.size() != text.length()) {
+            throw new IllegalStateException(s.file() + bucket + ": " + w.size() + " glyphs for " + text);
+        }
+        for (int k = 0; k < text.length(); k++) {
+            if (text.charAt(k) != '.') {
+                add(set, String.valueOf(text.charAt(k)), w.get(k));
+            }
         }
     }
 
@@ -110,14 +147,21 @@ public final class TemplateBuilder {
         }
     }
 
-    void stamp(Sample s, Parse.Line text, String set, String ampmSet) {
+    /** @param clock24 the picture prints the hour on a 24-hour clock (17:26) rather than a 12-hour one (05:26) */
+    void stamp(Sample s, Parse.Line text, String set, String ampmSet, String datePattern, boolean clock24) {
         List<Glyph> line = text.glyphs();
         LocalDateTime at = s.stampedAt();
-        String date = String.format(Locale.ROOT, "%04d-%02d-%02d", at.getYear(), at.getMonthValue(), at.getDayOfMonth());
+        String date = datePattern.equals(Parse.YMD)
+                ? String.format(Locale.ROOT, "%04d-%02d-%02d", at.getYear(), at.getMonthValue(), at.getDayOfMonth())
+                : String.format(Locale.ROOT, "%02d-%02d-%04d", at.getDayOfMonth(), at.getMonthValue(), at.getYear());
         int h12 = at.getHour() % 12 == 0 ? 12 : at.getHour() % 12;
-        String time = String.format(Locale.ROOT, "%02d:%02d", h12, at.getMinute());
-        int[] d = Parse.find(line, "dddd-dd-dd");
+        String time = String.format(Locale.ROOT, "%02d:%02d", clock24 ? at.getHour() : h12, at.getMinute());
+        int[] d = Parse.find(line, datePattern);
         int[] t = Parse.find(line, "dd:dd");
+        if ((d == null || t == null) && downscaled) {
+            System.out.println("note: " + s.file() + bucket + ": date/time not legible when shrunk, not learnt");
+            return;
+        }
         if (d == null || t == null) {
             throw new IllegalStateException(s.file() + bucket + ": date/time pattern not found");
         }

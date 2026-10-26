@@ -102,6 +102,11 @@ final class Parse {
             trace.note("no single price-shaped run in " + gs);
             return null;
         }
+        return priceText(w, t, set, trace);
+    }
+
+    /** The text of a run already known to be price-shaped, or null if any digit is unclear. */
+    static String priceText(List<Glyph> w, Templates t, String set, Trace trace) {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < w.size(); i++) {
             if (i == w.size() - 4) {
@@ -122,23 +127,35 @@ final class Parse {
      * digit-sized glyph right next to it; null when there is not exactly one.
      */
     static List<Glyph> priceGlyphs(List<Glyph> gs) {
+        List<List<Glyph>> runs = priceRuns(gs);
+        return runs == null || runs.size() != 1 ? null : runs.getFirst();
+    }
+
+    /**
+     * Every run shaped like 93.600 or 193.600 among these glyphs (sorted left to right), each with no other
+     * digit-sized glyph right next to it; null when two such runs overlap, which means the line is ambiguous.
+     */
+    static List<List<Glyph>> priceRuns(List<Glyph> gs) {
+        List<List<Glyph>> found = new ArrayList<>();
         if (gs.isEmpty()) {
-            return null;
+            return found;
         }
         double h = textHeight(gs);
-        List<Glyph> found = null;
         for (int len = 6; len <= 7; len++) {
             for (int i = 0; i + len <= gs.size(); i++) {
                 List<Glyph> w = gs.subList(i, i + len);
                 if (!isPriceShape(w, h) || digitNear(gs, i - 1, w.getFirst(), h) || digitNear(gs, i + len, w.getLast(), h)) {
                     continue;
                 }
-                if (found != null) {
-                    return null;
+                for (List<Glyph> f : found) {
+                    if (f.getLast().x1 >= w.getFirst().x0 && w.getLast().x1 >= f.getFirst().x0) {
+                        return null;
+                    }
                 }
-                found = w;
+                found.add(w);
             }
         }
+        found.sort(java.util.Comparator.comparingInt(w -> w.getFirst().x0));
         return found;
     }
 
@@ -170,10 +187,6 @@ final class Parse {
         return true;
     }
 
-    /**
-     * The printed date and time, from a line that holds "yyyy-mm-dd" and "hh:mm" with the AM/PM letter just left of
-     * the time (Arabic reads right to left). Null unless all of it is clear.
-     */
     /** A line of text cut into glyphs, kept with its picture so pieces of one character can be rejoined. */
     record Line(List<Glyph> glyphs, Img im, int bg, int full) {
     }
@@ -210,15 +223,28 @@ final class Parse {
         return Segmenter.region(line.im(), x0, y0, x1, y1, line.bg(), line.full());
     }
 
+    /** Modern pictures print the date year first, the older white ones day first. */
+    static final String YMD = "dddd-dd-dd";
+    static final String DMY = "dd-dd-dddd";
+
     static LocalDateTime stamp(Line text, Templates t, String digitSet, String ampmSet, Trace trace) {
+        return stamp(text, t, digitSet, ampmSet, YMD, trace);
+    }
+
+    /**
+     * The printed date and time, from a line that holds the date ({@link #YMD} or {@link #DMY}) and "hh:mm" with the
+     * AM/PM letter just left of the time (Arabic reads right to left). The hour may be printed on a 12- or 24-hour
+     * clock; a 24-hour one must agree with the letter. Null unless all of it is clear.
+     */
+    static LocalDateTime stamp(Line text, Templates t, String digitSet, String ampmSet, String datePattern, Trace trace) {
         List<Glyph> line = text.glyphs();
-        int[] date = find(line, "dddd-dd-dd");
+        int[] date = find(line, datePattern);
         int[] time = find(line, "dd:dd");
         if (date == null || time == null || time[0] == 0) {
             trace.note("date pattern " + (date != null) + " time pattern " + (time != null));
             return null;
         }
-        String ds = read(line, date, "dddd-dd-dd", t, digitSet, trace);
+        String ds = read(line, date, datePattern, t, digitSet, trace);
         String ts = read(line, time, "dd:dd", t, digitSet, trace);
         if (ds == null || ts == null) {
             return null;
@@ -234,16 +260,18 @@ final class Parse {
             return null;
         }
         boolean pm = m.label().equals("pm");
-        int hour = Integer.parseInt(ts.substring(0, 2));
+        int hour = hour24(Integer.parseInt(ts.substring(0, 2)), pm);
         int minute = Integer.parseInt(ts.substring(3));
-        if (hour < 1 || hour > 12) {
-            trace.note("hour out of range " + ts);
+        if (hour < 0) {
+            trace.note("hour does not fit the AM/PM letter " + ts + (pm ? " pm" : " am"));
             return null;
         }
-        hour = hour % 12 + (pm ? 12 : 0);
+        boolean ymd = datePattern.equals(YMD);
+        int year = Integer.parseInt(ymd ? ds.substring(0, 4) : ds.substring(6));
+        int month = Integer.parseInt(ds.substring(ymd ? 5 : 3, ymd ? 7 : 5));
+        int day = Integer.parseInt(ymd ? ds.substring(8) : ds.substring(0, 2));
         try {
-            LocalDateTime at = LocalDateTime.of(Integer.parseInt(ds.substring(0, 4)), Integer.parseInt(ds.substring(5, 7)),
-                    Integer.parseInt(ds.substring(8)), hour, minute);
+            LocalDateTime at = LocalDateTime.of(year, month, day, hour, minute);
             if (at.getYear() < 2015 || at.getYear() > 2100) {
                 return null;
             }
@@ -252,6 +280,20 @@ final class Parse {
             trace.note("impossible date " + ds + " " + ts);
             return null;
         }
+    }
+
+    /** The hour on a 24-hour clock from a printed hour (12- or 24-hour form) and the AM/PM letter; -1 if they clash. */
+    static int hour24(int printed, boolean pm) {
+        if (printed >= 1 && printed <= 12) {
+            return printed % 12 + (pm ? 12 : 0);
+        }
+        if (printed >= 13 && printed <= 23) {
+            return pm ? printed : -1;
+        }
+        if (printed == 0) {
+            return pm ? -1 : 0;
+        }
+        return -1;
     }
 
     /** Glyph indexes of the one place the pattern occurs (d digit, - dash, : colon), or null if not exactly one. */
@@ -269,8 +311,19 @@ final class Parse {
     }
 
     private static boolean fits(List<Glyph> line, int start, String pattern) {
-        Glyph ref = line.get(start);
-        double h = ref.height(), top = ref.y0, bottom = ref.y1;
+        // the digits' common height and top/bottom lines: medians, so one clipped digit does not set the scale
+        int n = 0;
+        double[] hs = new double[pattern.length()], tops = new double[hs.length], bottoms = new double[hs.length];
+        for (int k = 0; k < pattern.length(); k++) {
+            if (pattern.charAt(k) == 'd') {
+                Glyph g = line.get(start + k);
+                hs[n] = g.height();
+                tops[n] = g.y0;
+                bottoms[n++] = g.y1;
+            }
+        }
+        double h = median(java.util.Arrays.copyOf(hs, n));
+        double top = median(java.util.Arrays.copyOf(tops, n)), bottom = median(java.util.Arrays.copyOf(bottoms, n));
         for (int k = 0; k < pattern.length(); k++) {
             Glyph g = line.get(start + k);
             if (k > 0 && g.x0 - line.get(start + k - 1).x1 - 1 > 0.6 * h) {

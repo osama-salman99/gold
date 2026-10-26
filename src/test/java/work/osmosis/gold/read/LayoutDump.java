@@ -19,7 +19,17 @@ public final class LayoutDump {
             System.out.println(a + " " + im.w + "x" + im.h);
             ModernLayout.Found f = ModernLayout.find(im);
             if (f == null) {
-                System.out.println("  not modern");
+                LegacyLayout.Found lf = LegacyLayout.find(im);
+                if (lf == null) {
+                    System.out.println("  neither design");
+                    continue;
+                }
+                for (LegacyLayout.Row r : lf.rows()) {
+                    System.out.println("  wrow " + r.y0() + "-" + r.y1() + " " + r.glyphs().size() + " cells " + (LegacyReader.cells(r.glyphs()) != null) + " " + r.glyphs());
+                }
+                System.out.println("  wdate " + lf.dateLine().glyphs());
+                System.out.println("  date pattern at " + java.util.Arrays.toString(Parse.find(lf.dateLine().glyphs(), Parse.DMY))
+                        + " time pattern at " + java.util.Arrays.toString(Parse.find(lf.dateLine().glyphs(), "dd:dd")));
                 continue;
             }
             for (ModernLayout.Row r : f.rows()) {
