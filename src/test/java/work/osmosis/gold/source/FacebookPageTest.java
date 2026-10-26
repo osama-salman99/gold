@@ -19,6 +19,14 @@ class FacebookPageTest {
     }
 
     @Test
+    void listsTheNewestPicturesFromTheRealPageItself() throws IOException {
+        // The page's photo grid, for when Facebook sends the photos tab to its login.
+        List<String> ids = FacebookPage.photoIds(sample("facebook-page.html"));
+        assertEquals(List.of("1630306438893801", "1629996125591499", "1629295048994940", "1628990769025368",
+                "1628311765759935"), ids);
+    }
+
+    @Test
     void readsThePostTimeAndFullPictureFromARealPhotoPage() throws IOException {
         FacebookPage.Post p = FacebookPage.photo("1630306438893801", sample("facebook-photo.html"));
         assertEquals("1630306458893799", p.id());

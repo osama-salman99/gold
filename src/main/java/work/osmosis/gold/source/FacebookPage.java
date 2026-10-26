@@ -17,8 +17,9 @@ import org.springframework.stereotype.Component;
 
 /**
  * The Syndicate's Facebook page, read the way a search engine sees it. A logged-out browser only gets the login
- * wall. Since 2026-10-26 crawlers get it on the page itself too, but are still shown its photos tab (the newest
- * pictures, newest first) and each photo's own page, which carries the post's id, publish time and full picture.
+ * wall. Since 2026-10-26 crawlers get it too, on the page itself or on its photos tab, and which of the two flips
+ * by the hour and by address. Both list the newest pictures, newest first, so whichever answers is used. Each
+ * photo's own page carries the post's id, publish time and full picture.
  */
 @Component
 public class FacebookPage {
@@ -51,10 +52,7 @@ public class FacebookPage {
      * so a quiet check costs one request. Throws when Facebook answers with anything but the page.
      */
     public List<Post> latest(Predicate<String> knownPhoto) throws IOException, InterruptedException {
-        List<String> ids = photoIds(get(pageUrl + "photos/"));
-        if (ids.isEmpty()) {
-            throw new IOException("Facebook's photos page had no pictures in it");
-        }
+        List<String> ids = newestPhotos();
         List<Post> posts = new ArrayList<>();
         for (String photoId : ids.subList(0, Math.min(NEWEST, ids.size()))) {
             if (!knownPhoto.test(photoId)) {
@@ -62,6 +60,27 @@ public class FacebookPage {
             }
         }
         return posts;
+    }
+
+    /** The newest pictures' ids, from the photos tab or, when Facebook sends that to its login, the page itself. */
+    private List<String> newestPhotos() throws IOException, InterruptedException {
+        IOException failed = null;
+        for (String url : List.of(pageUrl + "photos/", pageUrl)) {
+            try {
+                List<String> ids = photoIds(get(url));
+                if (!ids.isEmpty()) {
+                    return ids;
+                }
+                throw new IOException("Facebook's " + url + " had no pictures in it");
+            } catch (IOException e) {
+                if (failed == null) {
+                    failed = e;
+                } else {
+                    failed.addSuppressed(e);
+                }
+            }
+        }
+        throw failed;
     }
 
     /** Downloads a picture. Its address expires within days, so this is done as soon as the post is seen. */
@@ -76,7 +95,7 @@ public class FacebookPage {
         return res.body();
     }
 
-    /** The photos tab's pictures, newest first. The page repeats some of them, so each id is kept once. */
+    /** The pictures on the photos tab or the page's photo grid, newest first. Each id is kept once. */
     static List<String> photoIds(String html) {
         List<String> ids = new ArrayList<>();
         for (Matcher m = PHOTO.matcher(html); m.find(); ) {
