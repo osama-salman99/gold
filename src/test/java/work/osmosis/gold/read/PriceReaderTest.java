@@ -23,6 +23,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
+import org.junit.jupiter.api.condition.DisabledIfEnvironmentVariable;
 
 /**
  * Checks the reader against pictures whose values were read by a person looking at them (samples.txt), and
@@ -136,9 +137,11 @@ class PriceReaderTest {
         }
     }
 
-    /** A read takes ~120 ms on a quiet machine. The VPS builds two apps at once and then takes past 200, so the
-     * limit only catches a reader that has become several times slower. */
+    /** A read takes ~120 ms on a quiet machine; the limit only catches a reader that has become several times
+     * slower. Not on a shared build server: under load from other builds a read can take over a second, so no
+     * limit there says anything about the reader. */
     @Test
+    @DisabledIfEnvironmentVariable(named = "CI", matches = "true")
     void readsFastOnceWarm() throws IOException {
         for (Sample s : samples) {
             BufferedImage big = scale(image(s.file()), 1080);
