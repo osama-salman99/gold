@@ -8,7 +8,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
  * gold.example.test — the official Jordanian gold prices, as the Jewelers Syndicate posts them.
  *
  * <p>The Syndicate publishes its prices only as a picture on its Facebook page, a few times a day. Gold checks
- * the page, reads the prices off each new picture, keeps the picture and the numbers, and tells the phone.
+ * the page, reads the prices off each new picture, keeps the picture and the numbers.
  */
 @SpringBootApplication
 @EnableScheduling
