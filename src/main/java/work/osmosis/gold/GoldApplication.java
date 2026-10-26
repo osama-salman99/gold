@@ -14,9 +14,6 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @EnableScheduling
 public class GoldApplication {
     public static void main(String[] args) {
-        // Facebook sent the VPS's IPv4 address to its login page after the history was collected through it
-        // (2026-10-26), while IPv6 still got the page. Set before any lookup, or the JVM has already chosen IPv4.
-        System.setProperty("java.net.preferIPv6Addresses", "true");
         SpringApplication.run(GoldApplication.class, args);
     }
 }

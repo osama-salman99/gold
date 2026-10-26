@@ -2,16 +2,15 @@ package work.osmosis.gold.source;
 
 import java.io.IOException;
 import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.time.Duration;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -20,6 +19,10 @@ import org.springframework.stereotype.Component;
  * wall. Since 2026-10-26 crawlers get it too, on the page itself or on its photos tab, and which of the two flips
  * by the hour and by address. Both list the newest pictures, newest first, so whichever answers is used. Each
  * photo's own page carries the post's id, publish time and full picture.
+ *
+ * <p>Facebook also blocks the VPS's IPv6 and IPv4 addresses separately, and that flips too. Java's own web client
+ * can't pick one per request, so the pages and pictures are fetched with curl, over whichever got through last and
+ * then the other.
  */
 @Component
 public class FacebookPage {
@@ -34,17 +37,38 @@ public class FacebookPage {
     private static final Pattern PHOTO = Pattern.compile("\"__typename\":\"Photo\",\"id\":\"(\\d+)\"");
     private static final Pattern POST_ID = Pattern.compile("\"post_id\":\"(\\d+)\"");
 
+    /** What curl's -w prints to stderr after each answer: the status and where a redirect points. */
+    private static final String ANSWER = "%{stderr}\n%{http_code} %{redirect_url}";
+
     private final String pageUrl;
     private final String userAgent;
-    private final HttpClient http = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(10))
-            .followRedirects(HttpClient.Redirect.NEVER)
-            .build();
+    private final List<String> curlArgs;
+    /** The connection that got through last, tried first next time. */
+    private volatile Family first = Family.IPV6;
 
+    enum Family {
+        IPV6("-6", "IPv6"), IPV4("-4", "IPv4");
+
+        final String flag;
+        final String label;
+
+        Family(String flag, String label) {
+            this.flag = flag;
+            this.label = label;
+        }
+    }
+
+    @Autowired
     public FacebookPage(@Value("${gold.facebook.page-url}") String pageUrl,
             @Value("${gold.facebook.user-agent}") String userAgent) {
+        this(pageUrl, userAgent, List.of());
+    }
+
+    /** With extra curl arguments, which the tests use to point a made-up host at local servers. */
+    FacebookPage(String pageUrl, String userAgent, List<String> curlArgs) {
         this.pageUrl = pageUrl;
         this.userAgent = userAgent;
+        this.curlArgs = curlArgs;
     }
 
     /**
@@ -86,13 +110,11 @@ public class FacebookPage {
     /** Downloads a picture. Its address expires within days, so this is done as soon as the post is seen. */
     public byte[] download(String imageUrl) throws IOException, InterruptedException {
         // Only formats the JDK can read: offered AVIF or WebP, the CDN sends those instead.
-        HttpRequest req = HttpRequest.newBuilder(request(imageUrl), (n, v) -> true)
-                .setHeader("Accept", "image/jpeg,image/png").build();
-        HttpResponse<byte[]> res = http.send(req, HttpResponse.BodyHandlers.ofByteArray());
-        if (res.statusCode() != 200 || res.body().length < 1000) {
-            throw new IOException("The picture could not be downloaded (" + res.statusCode() + ")");
+        byte[] body = fetch(imageUrl, "image/jpeg,image/png");
+        if (body.length < 1000) {
+            throw new IOException("The picture could not be downloaded (" + body.length + " bytes)");
         }
-        return res.body();
+        return body;
     }
 
     /** The pictures on the photos tab or the page's photo grid, newest first. Each id is kept once. */
@@ -132,30 +154,76 @@ public class FacebookPage {
         return u.appendTail(out).toString();
     }
 
-    /** A page's HTML. Facebook moves its own addresses around, so a hop or two within www.facebook.com is followed;
-     * anywhere else, such as a login page, is a failure. */
+    /** A page's HTML. */
     private String get(String url) throws IOException, InterruptedException {
-        HttpResponse<String> res = http.send(request(url), HttpResponse.BodyHandlers.ofString());
-        for (int hops = 0; hops < 3 && res.statusCode() / 100 == 3; hops++) {
-            URI next = res.headers().firstValue("location").map(l -> URI.create(url).resolve(l)).orElse(null);
+        return new String(fetch(url, null), StandardCharsets.UTF_8);
+    }
+
+    /** An address's body, over the connection that got through last and, when that fails, the other one. */
+    byte[] fetch(String url, String accept) throws IOException, InterruptedException {
+        Family a = first;
+        Family b = a == Family.IPV6 ? Family.IPV4 : Family.IPV6;
+        try {
+            return fetch(a, url, accept);
+        } catch (IOException e) {
+            try {
+                byte[] body = fetch(b, url, accept);
+                first = b;
+                return body;
+            } catch (IOException f) {
+                IOException both = new IOException(a.label + ": " + e.getMessage() + "; " + b.label + ": " + f.getMessage());
+                both.addSuppressed(e);
+                both.addSuppressed(f);
+                throw both;
+            }
+        }
+    }
+
+    /** Facebook moves its own addresses around, so a hop or two within www.facebook.com is followed; anywhere else,
+     * such as a login page, is a failure. */
+    private byte[] fetch(Family family, String url, String accept) throws IOException, InterruptedException {
+        Answer res = curl(family, url, accept);
+        for (int hops = 0; hops < 3 && res.status() / 100 == 3; hops++) {
+            URI next = res.location().isEmpty() ? null : URI.create(res.location());
             if (next == null || !"https".equals(next.getScheme()) || !"www.facebook.com".equals(next.getHost())
                     || next.getPath().startsWith("/login")) {
                 break;
             }
-            res = http.send(request(next.toString()), HttpResponse.BodyHandlers.ofString());
+            res = curl(family, next.toString(), accept);
         }
-        if (res.statusCode() != 200) {
-            throw new IOException("Facebook answered " + res.statusCode()
-                    + res.headers().firstValue("location").map(l -> " to " + l).orElse(""));
+        if (res.status() != 200) {
+            throw new IOException("Facebook answered " + res.status()
+                    + (res.location().isEmpty() ? "" : " to " + res.location()));
         }
         return res.body();
     }
 
-    private HttpRequest request(String url) {
-        return HttpRequest.newBuilder(URI.create(url))
-                .timeout(Duration.ofSeconds(30))
-                .header("User-Agent", userAgent)
-                .header("Accept-Language", "en")
-                .build();
+    record Answer(int status, String location, byte[] body) {
+    }
+
+    /** One request, redirects not followed. curl's own failures (no route, timeout) come back as exceptions. */
+    private Answer curl(Family family, String url, String accept) throws IOException, InterruptedException {
+        List<String> cmd = new ArrayList<>(List.of("curl", family.flag, "-sS", "--connect-timeout", "10", "-m", "30",
+                "-A", userAgent, "-H", "Accept-Language: en", "-w", ANSWER));
+        if (accept != null) {
+            cmd.addAll(List.of("-H", "Accept: " + accept));
+        }
+        cmd.addAll(curlArgs);
+        cmd.addAll(List.of("--", url));
+        Process p = new ProcessBuilder(cmd).start();
+        p.getOutputStream().close();
+        // stderr holds a line or two, well under a pipe's buffer, so reading stdout first can't stall curl.
+        byte[] body = p.getInputStream().readAllBytes();
+        String err = new String(p.getErrorStream().readAllBytes(), StandardCharsets.UTF_8).strip();
+        if (!p.waitFor(40, TimeUnit.SECONDS)) {
+            p.destroyForcibly();
+            throw new IOException("curl did not finish");
+        }
+        if (p.exitValue() != 0) {
+            throw new IOException("curl failed: " + err.lines().filter(l -> l.startsWith("curl:")).findFirst()
+                    .orElse("exit " + p.exitValue()));
+        }
+        String[] last = err.substring(err.lastIndexOf('\n') + 1).split(" ", 2);
+        return new Answer(Integer.parseInt(last[0]), last.length > 1 ? last[1] : "", body);
     }
 }
