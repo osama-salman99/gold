@@ -18,7 +18,8 @@ import tools.jackson.databind.ObjectMapper;
 /**
  * Loads older posts collected by hand: data/import/posts.json ([{photoId, postId?, createdAt (unix seconds),
  * imageFile}]) with the pictures beside it in data/import/images/. Runs at start-up, skips posts already known and
- * renames the file to posts.json.done, so dropping a new file in and restarting is all it takes.
+ * renames the file to posts.json.done, so dropping a new file in and restarting is all it takes. Afterwards, kept
+ * pictures without prices are read again when the reader has learned more since.
  */
 @Component
 public class HistoryImport {
@@ -34,7 +35,15 @@ public class HistoryImport {
     }
 
     @EventListener(ApplicationReadyEvent.class)
-    public void load() throws IOException {
+    public void start() throws IOException {
+        load();
+        int filled = posts.rereadUnpriced();
+        if (filled > 0) {
+            log.info("Read older pictures again: {} gained prices", filled);
+        }
+    }
+
+    void load() throws IOException {
         Path file = dir.resolve("posts.json");
         if (!Files.exists(file)) {
             return;

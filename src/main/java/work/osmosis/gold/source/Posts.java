@@ -15,6 +15,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import work.osmosis.gold.domain.PricePost;
 import work.osmosis.gold.domain.PricePostRepository;
+import work.osmosis.gold.domain.Setting;
+import work.osmosis.gold.domain.SettingRepository;
 import work.osmosis.gold.read.PriceReader;
 import work.osmosis.gold.read.Reading;
 
@@ -24,12 +26,17 @@ public class Posts {
 
     private static final Logger log = LoggerFactory.getLogger(Posts.class);
 
+    private static final String REREAD_KEY = "reread-reader-version";
+
     private final PricePostRepository repo;
+    private final SettingRepository settings;
     private final PriceReader reader = new PriceReader();
     private final Path images;
 
-    public Posts(PricePostRepository repo, @Value("${gold.data-dir}") String dataDir) throws IOException {
+    public Posts(PricePostRepository repo, SettingRepository settings, @Value("${gold.data-dir}") String dataDir)
+            throws IOException {
         this.repo = repo;
+        this.settings = settings;
         this.images = Files.createDirectories(Path.of(dataDir, "images"));
     }
 
@@ -44,13 +51,42 @@ public class Posts {
         String file = id + extension(picture);
         Files.write(images.resolve(file), picture);
         PricePost post = new PricePost(id, photoId, postedAt, file);
-        read(picture).ifPresentOrElse(
-                r -> post.setPrices(r.stampedAt(),
-                        r.k24() == null ? null : r.k24().sell(), r.k24() == null ? null : r.k24().buy(),
-                        r.k21().sell(), r.k21().buy(),
-                        r.k18() == null ? null : r.k18().sell(), r.k18() == null ? null : r.k18().buy()),
+        read(picture).ifPresentOrElse(r -> setPrices(post, r),
                 () -> log.warn("Post {} has a picture without readable prices; kept without them", id));
         return repo.save(post);
+    }
+
+    /**
+     * Reads every kept picture that has no prices again, once for each reader version, so a reader that learns an
+     * older design fills in the posts collected before it could. Returns how many gained prices.
+     */
+    @Transactional
+    public int rereadUnpriced() {
+        if (settings.findById(REREAD_KEY).map(Setting::getValue).filter(PriceReader.VERSION::equals).isPresent()) {
+            return 0;
+        }
+        int filled = 0;
+        for (PricePost post : repo.findByK21SellIsNull()) {
+            try {
+                Optional<Reading> r = read(Files.readAllBytes(image(post)));
+                if (r.isPresent()) {
+                    setPrices(post, r.get());
+                    repo.save(post);
+                    filled++;
+                }
+            } catch (IOException e) {
+                log.warn("Post {}'s picture could not be opened: {}", post.getId(), e.toString());
+            }
+        }
+        settings.save(new Setting(REREAD_KEY, PriceReader.VERSION));
+        return filled;
+    }
+
+    private static void setPrices(PricePost post, Reading r) {
+        post.setPrices(r.stampedAt(),
+                r.k24() == null ? null : r.k24().sell(), r.k24() == null ? null : r.k24().buy(),
+                r.k21().sell(), r.k21().buy(),
+                r.k18() == null ? null : r.k18().sell(), r.k18() == null ? null : r.k18().buy());
     }
 
     public Path image(PricePost post) {

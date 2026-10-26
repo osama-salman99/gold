@@ -13,6 +13,9 @@ import java.util.Optional;
  * proportion to their gold content), it returns empty. Thread-safe; one instance can be shared.
  */
 public final class PriceReader {
+    /** Raise when the reader learns a new design, so pictures it refused before are read again at start-up. */
+    public static final String VERSION = "2-white-design";
+
     private final Templates templates;
 
     public PriceReader() {

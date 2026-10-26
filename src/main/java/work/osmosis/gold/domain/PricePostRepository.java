@@ -8,4 +8,6 @@ public interface PricePostRepository extends JpaRepository<PricePost, String> {
     List<PricePost> findAllByOrderByPostedAtAsc();
 
     boolean existsByPhotoId(String photoId);
+
+    List<PricePost> findByK21SellIsNull();
 }
