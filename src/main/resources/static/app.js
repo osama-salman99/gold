@@ -8,8 +8,15 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   var DAY = 86400e3;
   var REFRESH = 60e3;
 
+  var NAMES = { k24: '24 karat', k21: '21 karat', k18: '18 karat' };
+  var OTHER = { sell: 'buy', buy: 'sell' };
+  var WORD = { sell: 'Sell', buy: 'Buy' };
+
   var data = null;                  // the last answer from /api/prices
-  var posts = [];                   // every post with a 21 karat price, oldest first, each with .t (ms)
+  var all = [];                     // every post, oldest first, each with .t (ms)
+  var posts = [];                   // the posts with a price for the chosen karat and side
+  var karat = readPref('gold.karat', ['k24', 'k21', 'k18'], 'k21');
+  var side = readPref('gold.side', ['sell', 'buy'], 'sell');
   var shownId = null;               // the post the price shows, to light it up when a new one arrives
   var fetchedAt = null;
   var range = readRange();
@@ -45,6 +52,11 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var d = Math.round(h / 24);
     return d === 1 ? 'a day ago' : d + ' days ago';
   }
+  // The chosen karat's price on a post: the chosen side, or the side asked for.
+  function val(p, s) {
+    var x = p && p[karat] && p[karat][s || side];
+    return typeof x === 'number' ? x : null;
+  }
   function postTime(p) { return Date.parse(p.stampedAt || p.postedAt); }
   function clock() {
     // The server's clock, carried forward from when it answered, so "31 min ago" never depends on the phone's.
@@ -75,7 +87,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       .then(function (answer) {
         data = answer;
         fetchedAt = Date.now();
-        posts = collect(answer);
+        all = collect(answer);
+        posts = all.filter(function (p) { return val(p) !== null; });
         render();
       })
       .catch(function () {
@@ -88,7 +101,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   function collect(answer) {
     var list = (answer.history || []).slice();
     if (answer.latest && !list.some(function (p) { return p.id === answer.latest.id; })) { list.push(answer.latest); }
-    list = list.filter(function (p) { return p && p.k21 && typeof p.k21.sell === 'number'; });
+    list = list.filter(function (p) { return p && (p.k24 || p.k21 || p.k18); });
     list.forEach(function (p) { p.t = postTime(p); });
     list.sort(function (a, b) { return a.t - b.t; });
     return list;
@@ -113,11 +126,20 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     } else {
       problem(null);
     }
+    renderPicks();
     renderHero(now);
     renderOthers();
     renderChart();
     renderLinks();
     renderFoot(now);
+  }
+
+  function renderPicks() {
+    document.querySelectorAll('#karats button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.k === karat)); });
+    document.querySelectorAll('#sides button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.s === side)); });
+    $('herolabel').textContent = NAMES[karat] + (side === 'sell' ? ', what shops charge per gram' : ', what shops pay per gram');
+    $('charttitle').textContent = NAMES[karat] + ' over time';
+    $('otherside').textContent = WORD[OTHER[side]];
   }
 
   function renderHero(now) {
@@ -134,7 +156,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       ['movepost', 'moveday'].forEach(function (id) { $(id).hidden = true; });
       return;
     }
-    var s = n3(latest.k21.sell), dot = s.indexOf('.');
+    var s = n3(val(latest)), dot = s.indexOf('.');
     var whole = document.createElement('span'); whole.className = 'whole'; whole.textContent = s.slice(0, dot);
     var fils = document.createElement('span'); fils.className = 'fils'; fils.textContent = s.slice(dot);
     var unit = document.createElement('span'); unit.className = 'unit'; unit.textContent = 'JD';
@@ -150,7 +172,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var mp = $('movepost');
     mp.hidden = !prev;
     if (prev) {
-      delta(mp.querySelector('.delta'), latest.k21.sell - prev.k21.sell);
+      delta(mp.querySelector('.delta'), val(latest) - val(prev));
       mp.querySelector('.since').textContent = 'since ' + when(prev.t, latest.t);
     }
     // Since the last post of the day before.
@@ -159,10 +181,11 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var md = $('moveday');
     md.hidden = !base;
     if (base) {
-      delta(md.querySelector('.delta'), latest.k21.sell - base.k21.sell);
+      delta(md.querySelector('.delta'), val(latest) - val(base));
       md.querySelector('.since').textContent = sameDay(latest.t, now) ? 'since yesterday' : 'on ' + fmtWeekday.format(latest.t);
     }
-    $('buy').textContent = typeof latest.k21.buy === 'number' ? n3(latest.k21.buy) : '–';
+    var other = val(latest, OTHER[side]);
+    $('buy').textContent = other === null ? '–' : n3(other);
     renderPosted(now);
   }
 
@@ -176,32 +199,32 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   function renderOthers() {
     var box = $('others');
     box.textContent = '';
-    var all = (data && data.history ? data.history.slice() : []);
-    if (data && data.latest && !all.some(function (p) { return p.id === data.latest.id; })) { all.push(data.latest); }
-    all.sort(function (a, b) { return postTime(a) - postTime(b); });
     var latest = posts[posts.length - 1];
-    [['k24', '24 karat'], ['k18', '18 karat']].forEach(function (k) {
-      var row = document.createElement('div'); row.className = 'row';
-      var name = document.createElement('span'); name.className = 'name'; name.textContent = k[1];
+    ['k24', 'k21', 'k18'].filter(function (k) { return k !== karat; }).forEach(function (k) {
+      var price = function (p, s) { var x = p && p[k] && p[k][s || side]; return typeof x === 'number' ? x : null; };
+      var row = document.createElement('button'); row.type = 'button'; row.className = 'row';
+      row.setAttribute('aria-label', 'Show ' + NAMES[k]);
+      var name = document.createElement('span'); name.className = 'name'; name.textContent = NAMES[k];
       var sell = document.createElement('span'); sell.className = 'sell';
       var buy = document.createElement('span'); buy.className = 'rbuy';
       var move = document.createElement('span'); move.className = 'rmove';
-      var now = latest && latest[k[0]];
-      if (now && typeof now.sell === 'number') {
-        sell.textContent = n3(now.sell);
+      var now = price(latest);
+      if (now !== null) {
+        sell.textContent = n3(now);
         var u = document.createElement('span'); u.className = 'unit'; u.textContent = 'JD'; sell.appendChild(u);
-        buy.textContent = typeof now.buy === 'number' ? 'Buy ' + n3(now.buy) : '';
+        var other = price(latest, OTHER[side]);
+        buy.textContent = other === null ? '' : WORD[OTHER[side]] + ' ' + n3(other);
         var before = null;
         for (var i = all.length - 1; i >= 0; i--) {
-          var p = all[i];
-          if (p.id !== latest.id && postTime(p) < latest.t && p[k[0]] && typeof p[k[0]].sell === 'number') { before = p; break; }
+          if (all[i].t < latest.t && price(all[i]) !== null) { before = all[i]; break; }
         }
-        if (before) { delta(move, now.sell - before[k[0]].sell); }
+        if (before) { delta(move, now - price(before)); }
       } else {
         sell.textContent = '–';
         buy.textContent = 'Not on the latest picture';
       }
       row.appendChild(name); row.appendChild(sell); row.appendChild(buy); row.appendChild(move);
+      row.onclick = function () { choose(k, side); };
       box.appendChild(row);
     });
   }
@@ -242,7 +265,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     $('foot').textContent = parts.join(' ');
   }
 
-  // ── the chart: 21 karat sell price as a step line, since a price holds until the next post ──
+  // ── the chart: the chosen price as a step line, since a price holds until the next post ──
 
   var SVG = 'http://www.w3.org/2000/svg';
   var chartState = null;
@@ -305,11 +328,11 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       if (posts[i].t <= t0) { vis = [posts[i]]; } else { vis.push(posts[i]); }
     }
     var first = vis[0];
-    var startVal = first.k21.sell, endVal = latest.k21.sell;
+    var startVal = val(first), endVal = val(latest);
 
     // Summary: the change over the window, and its low and high.
     var lo = vis[0], hi = vis[0];
-    vis.forEach(function (p) { if (p.k21.sell < lo.k21.sell) { lo = p; } if (p.k21.sell > hi.k21.sell) { hi = p; } });
+    vis.forEach(function (p) { if (val(p) < val(lo)) { lo = p; } if (val(p) > val(hi)) { hi = p; } });
     var d = endVal - startVal;
     var b = document.createElement('b'); delta(b, d);
     sum.appendChild(b);
@@ -320,7 +343,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var W = box.clientWidth, H = box.clientHeight;
     var m = { l: 2, r: 46, t: 18, b: 24 };
     var pw = W - m.l - m.r, ph = H - m.t - m.b;
-    var vmin = lo.k21.sell, vmax = hi.k21.sell;
+    var vmin = val(lo), vmax = val(hi);
     if (vmax - vmin < .2) { vmin -= .1; vmax += .1; }
     // Room above the high and below the low for their labels, in pixels, so they never touch an axis.
     var per = (vmax - vmin) / Math.max(40, ph - 40);
@@ -330,7 +353,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var Y = function (v) { return m.t + (1 - (v - y0) / (y1 - y0)) * ph; };
 
     var svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img',
-      'aria-label': '21 karat sell price ' + word + ': from ' + n3(startVal) + ' to ' + n3(endVal) + ' JD, low ' + n3(lo.k21.sell) + ', high ' + n3(hi.k21.sell) + '.' });
+      'aria-label': NAMES[karat] + ' ' + side + ' price ' + word + ': from ' + n3(startVal) + ' to ' + n3(endVal) + ' JD, low ' + n3(val(lo)) + ', high ' + n3(val(hi)) + '.' });
     var gid = 'g' + Math.random().toString(36).slice(2, 8);
     var defs = el('defs', {}, svg);
     var lg = el('linearGradient', { id: gid, x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
@@ -353,9 +376,9 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     });
 
     // The step line, from the window's start to now.
-    var path = 'M' + X(t0).toFixed(1) + ' ' + Y(first.k21.sell).toFixed(1);
+    var path = 'M' + X(t0).toFixed(1) + ' ' + Y(val(first)).toFixed(1);
     for (var j = 1; j < vis.length; j++) {
-      path += 'H' + X(vis[j].t).toFixed(1) + 'V' + Y(vis[j].k21.sell).toFixed(1);
+      path += 'H' + X(vis[j].t).toFixed(1) + 'V' + Y(val(vis[j])).toFixed(1);
     }
     path += 'H' + X(now).toFixed(1);
     el('path', { d: path + 'V' + (m.t + ph) + 'H' + X(t0).toFixed(1) + 'Z', fill: 'url(#' + gid + ')' }, svg);
@@ -367,8 +390,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       var x = X(Math.max(p.t, t0)), anchor = 'middle';
       if (x < m.l + 40) { x = Math.max(m.l, x - 4); anchor = 'start'; }
       else if (x > m.l + pw - 40) { x = Math.min(m.l + pw, x + 4); anchor = 'end'; }
-      el('text', { class: 'tick mark', x: x, y: above ? Y(p.k21.sell) - 8 : Y(p.k21.sell) + 16, 'text-anchor': anchor }, svg)
-        .textContent = (above ? 'High ' : 'Low ') + n3(p.k21.sell);
+      el('text', { class: 'tick mark', x: x, y: above ? Y(val(p)) - 8 : Y(val(p)) + 16, 'text-anchor': anchor }, svg)
+        .textContent = (above ? 'High ' : 'Low ') + n3(val(p));
     }
     if (hi !== lo) { mark(hi, true); mark(lo, false); }
     el('circle', { class: 'dot', cx: X(now), cy: Y(endVal), r: 4.5 }, svg);
@@ -386,13 +409,15 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var s = chartState;
     if (!s || i < 0 || i >= s.vis.length) { return; }
     s.idx = i;
-    var p = s.vis[i], x = s.X(Math.max(p.t, s.t0)), y = s.Y(p.k21.sell);
+    var p = s.vis[i], x = s.X(Math.max(p.t, s.t0)), y = s.Y(val(p));
     s.cross.setAttribute('x1', x); s.cross.setAttribute('x2', x); s.cross.setAttribute('visibility', 'visible');
     s.hot.setAttribute('cx', x); s.hot.setAttribute('cy', y); s.hot.setAttribute('visibility', 'visible');
     s.tip.textContent = '';
-    var bb = document.createElement('b'); bb.textContent = n3(p.k21.sell) + ' JD';
+    var bb = document.createElement('b'); bb.textContent = n3(val(p)) + ' JD';
     s.tip.appendChild(bb);
-    s.tip.appendChild(document.createTextNode(fmtFull.format(p.t) + ', ' + fmtTime.format(p.t)));
+    var other = val(p, OTHER[side]);
+    s.tip.appendChild(document.createTextNode((other === null ? '' : WORD[OTHER[side]] + ' ' + n3(other) + ' · ') +
+      fmtFull.format(p.t) + ', ' + fmtTime.format(p.t)));
     s.tip.hidden = false;
     var tw = s.tip.offsetWidth;
     var left = x + 12 + tw > s.W - 4 ? x - 12 - tw : x + 12;
@@ -428,6 +453,20 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     try { var v = localStorage.getItem('gold.range'); if (v !== null && [7, 30, 90, 0].indexOf(+v) >= 0) { return +v; } } catch (e) { /* private mode */ }
     return 30;
   }
+  function readPref(key, allowed, fallback) {
+    try { var v = localStorage.getItem(key); if (allowed.indexOf(v) >= 0) { return v; } } catch (e) { /* private mode */ }
+    return fallback;
+  }
+  function choose(k, s) {
+    karat = k; side = s;
+    try { localStorage.setItem('gold.karat', k); localStorage.setItem('gold.side', s); } catch (e) { /* private mode */ }
+    posts = all.filter(function (p) { return val(p) !== null; });
+    // A new choice is not a new price: don't flash it as one.
+    shownId = null;
+    render();
+  }
+  $('karats').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { choose(b.dataset.k, side); } });
+  $('sides').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { choose(karat, b.dataset.s); } });
   $('ranges').addEventListener('click', function (e) {
     var b = e.target.closest('button');
     if (!b) { return; }

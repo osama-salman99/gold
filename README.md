@@ -1,6 +1,11 @@
 # Gold
 
-https://gold.example.test — the official Jordanian gold prices, mainly 21 karat, at a glance. Public, no login.
+https://gold.example.test — the official Jordanian gold prices at a glance. Public, no login.
+
+The page follows one karat (24K, 21K or 18K, 21K at first) and one side (sell, what shops charge, or buy, what
+shops pay); two switches above the price choose them, and tapping another karat's row switches to it. The
+choice is kept on the device. The big number, its changes and the chart follow it; the other side shows beside
+it and in the chart's hover.
 
 ## Where the prices come from
 

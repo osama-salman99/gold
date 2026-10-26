@@ -194,6 +194,8 @@ h1 .logo { height: calc(.85em * 64 / 56); aspect-ratio: 1; margin-inline: calc(.
 /* ── the price ── the one loud thing on the page. */
 .hero { padding: 10px 0 22px; }
 .label { margin: 0; color: var(--soft); font-size: 15px; font-weight: 500; }
+/* Which karat and which side the page follows: chosen here, remembered on the device. */
+.pick { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
 .price {
     margin: 2px 0 0;
     display: flex;
@@ -307,6 +309,18 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
 /* ── the other karats ── */
 .others { padding: 4px 16px; }
 .row {
+    /* Each one is a button: tapping it makes that karat the one the page follows. */
+    font: inherit;
+    color: inherit;
+    width: 100%;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    text-align: left;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: opacity .15s;
     display: grid;
     grid-template-columns: 1fr auto;
     grid-template-areas: "name sell" "buy move";
@@ -315,6 +329,8 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
     padding: 12px 0;
 }
 .row + .row { border-top: 1px solid rgba(var(--lift), .09); }
+.row:active { opacity: .6; }
+.row:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 8px; }
 .row .name { grid-area: name; font-weight: 700; }
 .row .sell { grid-area: sell; font-size: 22px; font-weight: 800; letter-spacing: -.02em; text-align: right; }
 .row .rbuy { grid-area: buy; font-size: 14px; color: var(--soft); }
@@ -345,6 +361,7 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
 @media (hover: hover) and (pointer: fine) {
     .btn:hover, .links a:hover, .links button:hover { background: rgba(var(--lift), .11); border-color: rgba(var(--lift), .2); }
     .ranges button:hover:not([aria-pressed="true"]) { color: var(--text); background: rgba(var(--lift), .06); }
+    .row:hover .name { color: var(--gold-ink); }
 }
 
 /* ── the official picture, over the page ── */

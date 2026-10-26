@@ -34,13 +34,21 @@
 
     <div class="layout">
       <section class="hero" id="hero" aria-labelledby="herolabel">
-        <p class="label" id="herolabel">21 karat, sell price per gram</p>
+        <div class="pick">
+          <div class="ranges" id="karats" role="group" aria-label="Karat">
+            <button type="button" data-k="k24">24K</button><button type="button" data-k="k21">21K</button><button type="button" data-k="k18">18K</button>
+          </div>
+          <div class="ranges" id="sides" role="group" aria-label="Price">
+            <button type="button" data-s="sell">Sell</button><button type="button" data-s="buy">Buy</button>
+          </div>
+        </div>
+        <p class="label" id="herolabel">21 karat, what shops charge per gram</p>
         <p class="price" id="price"><span class="whole">–</span></p>
         <div class="moves">
           <div class="move" id="movepost"><span class="delta"></span><span class="since"></span></div>
           <div class="move" id="moveday"><span class="delta"></span><span class="since"></span></div>
         </div>
-        <p class="meta"><span class="buy">Buy <b id="buy">–</b></span><span id="posted"></span></p>
+        <p class="meta"><span class="buy"><span id="otherside">Buy</span> <b id="buy">–</b></span><span id="posted"></span></p>
       </section>
 
       <section class="panel chartpanel" aria-labelledby="charttitle">
