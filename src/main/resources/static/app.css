@@ -166,6 +166,11 @@ h1 .logo { height: calc(.85em * 64 / 56); aspect-ratio: 1; margin-inline: calc(.
 }
 .btn:active { transform: scale(.975); background: rgba(var(--lift), .12); transition-duration: 90ms; }
 .btn.small { padding: 6px 12px; font-size: 14px; border-radius: 10px; }
+.btn.icon { width: var(--control); height: var(--control); padding: 0; justify-content: center; border-radius: 12px; }
+.btn.icon .bell { width: 18px; height: 18px; }
+/* Line icons beside a few words; they take the words' colour. */
+.ic { display: inline-flex; flex: none; width: 1em; height: 1em; margin-right: .32em; position: relative; top: .12em; }
+.ic svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .btn[hidden] { display: none; }
 .btn:focus-visible, .ranges button:focus-visible, .links a:focus-visible, .links button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .bell { width: 14px; height: 14px; background: var(--gold-ink);
@@ -231,8 +236,10 @@ h1 .logo { height: calc(.85em * 64 / 56); aspect-ratio: 1; margin-inline: calc(.
 .arrow { font-size: .7em; margin-right: .28em; position: relative; top: -.1em; }
 
 .meta {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 4px 18px;
     margin: 18px 0 0;
     padding-top: 14px;
@@ -242,6 +249,41 @@ h1 .logo { height: calc(.85em * 64 / 56); aspect-ratio: 1; margin-inline: calc(.
 }
 .meta b { color: var(--text); font-weight: 700; }
 .meta .buy { color: var(--soft); }
+/* Is the price current: a calm dot, or a warning. Its words show on hover and on a tap. */
+.status {
+    display: inline-grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    margin: -6px -8px -6px auto;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--ember);
+    font-size: 19px;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+.status .ic { margin: 0; top: 0; }
+.status .live { width: 9px; height: 9px; border-radius: 50%; background: var(--up); box-shadow: 0 0 0 4px color-mix(in srgb, var(--up) 18%, transparent); }
+.status:focus-visible { outline: 2px solid var(--gold); outline-offset: 0; }
+.status:active { background: rgba(var(--lift), .1); }
+.bubble {
+    position: absolute;
+    z-index: 5;
+    top: calc(100% + 6px);
+    right: 0;
+    max-width: 100%;
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: var(--menu);
+    border: 1px solid rgba(var(--lift), .12);
+    box-shadow: 0 8px 24px var(--shadow);
+    color: var(--text);
+    font-size: 14px;
+}
+.bubble[hidden] { display: none; }
 
 /* ── panels ── one glass sheet for the chart, one for the other karats. */
 .panel {
@@ -257,20 +299,21 @@ h1 .logo { height: calc(.85em * 64 / 56); aspect-ratio: 1; margin-inline: calc(.
 h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-.charthead { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "title ranges" "sum sum"; align-items: center; gap: 2px 12px; }
-.charthead h2 { grid-area: title; }
+.charthead { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "sum ranges"; align-items: center; gap: 2px 12px; }
 .charthead .ranges { grid-area: ranges; }
-.chartsum { grid-area: sum; margin: 0; font-size: 14px; color: var(--soft); }
-.chartsum b { font-weight: 700; }
-.ranges { display: flex; flex: none; padding: 3px; gap: 2px; border-radius: 11px; background: rgba(var(--lift), .07); }
+.chartsum { grid-area: sum; margin: 0; font-size: 15px; color: var(--soft); }
+.chartsum b { font-weight: 800; }
+/* Every control is one height (--control), so switches, the bell and the link buttons line up and look alike. */
+:root { --control: 40px; }
+.ranges { display: flex; flex: none; height: var(--control); box-sizing: border-box; padding: 3px; gap: 2px; border-radius: 12px; background: rgba(var(--lift), .07); }
 .ranges button {
     font: inherit;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 700;
-    min-width: 38px;
-    padding: 5px 8px;
+    min-width: 40px;
+    padding: 0 10px;
     border: 0;
-    border-radius: 8px;
+    border-radius: 9px;
     background: none;
     color: var(--soft);
     cursor: pointer;
@@ -355,8 +398,10 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
     touch-action: manipulation;
 }
 .links a:active, .links button:active { background: rgba(var(--lift), .12); }
-.links img { width: 28px; height: 28px; border-radius: 6px; object-fit: cover; }
-.foot { margin: 18px 0 0; font-size: 13px; color: var(--faint); }
+/* Two square buttons: the picture's own thumbnail, and the post. */
+.links a, .links button { width: var(--control); height: var(--control); box-sizing: border-box; padding: 0; justify-content: center; font-size: 18px; }
+.links .ic { margin: 0; top: 0; }
+.links img { width: 26px; height: 26px; border-radius: 5px; object-fit: cover; }
 
 @media (hover: hover) and (pointer: fine) {
     .btn:hover, .links a:hover, .links button:hover { background: rgba(var(--lift), .11); border-color: rgba(var(--lift), .2); }

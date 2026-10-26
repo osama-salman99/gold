@@ -19,8 +19,30 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   var side = readPref('gold.side', ['sell', 'buy'], 'sell');
   var shownId = null;               // the post the price shows, to light it up when a new one arrives
   var fetchedAt = null;
+  var offline = false;              // the last fetch failed: what's shown is as of fetchedAt
   var range = readRange();
   var $ = function (id) { return document.getElementById(id); };
+
+  // Small line icons in the text's own colour, drawn on a 16-unit grid.
+  var ICONS = {
+    clock: '<circle cx="8" cy="8" r="6.2"/><path d="M8 4.6V8l2.4 1.6"/>',
+    day: '<rect x="2.2" y="3.2" width="11.6" height="10.6" rx="2"/><path d="M2.2 6.8h11.6M5.4 1.8v2.8M10.6 1.8v2.8"/>',
+    out: '<path d="M9.5 2.5h4v4M13.5 2.5l-6 6M12 9.5v3a1 1 0 0 1-1 1H3.5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3"/>',
+    warn: '<path d="M8 2.2l6.3 11.1H1.7z"/><path d="M8 6.6v3M8 11.5v.2"/>'
+  };
+  function icon(name) {
+    var s = document.createElement('span');
+    s.className = 'ic';
+    s.setAttribute('aria-hidden', 'true');
+    s.innerHTML = '<svg viewBox="0 0 16 16">' + ICONS[name] + '</svg>';
+    return s;
+  }
+  // An icon followed by a few words, as one inline group.
+  function iconText(el, name, text) {
+    el.textContent = '';
+    el.appendChild(icon(name));
+    el.appendChild(document.createTextNode(text));
+  }
 
   // ── formatting ──
 
@@ -48,7 +70,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     if (m < 1) { return 'just now'; }
     if (m < 60) { return m + ' min ago'; }
     var h = Math.floor(m / 60);
-    if (h < 24) { return h + ' h ' + (m % 60 ? (m % 60) + ' min ' : '') + 'ago'; }
+    if (h < 24) { return h + ' h ago'; }
     var d = Math.round(h / 24);
     return d === 1 ? 'a day ago' : d + ' days ago';
   }
@@ -70,7 +92,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     if (d === null || d === undefined || isNaN(d)) { el.className = el.className.replace(/ ?\b(up|down|flat)\b/g, ''); return; }
     var cls = Math.abs(d) < .0005 ? 'flat' : d > 0 ? 'up' : 'down';
     el.className = el.className.replace(/ ?\b(up|down|flat)\b/g, '') + ' ' + cls;
-    if (cls === 'flat') { el.appendChild(document.createTextNode('No change')); return; }
+    if (cls === 'flat') { el.appendChild(document.createTextNode('±0')); return; }
     var a = document.createElement('span');
     a.className = 'arrow';
     a.setAttribute('aria-hidden', 'true');
@@ -87,14 +109,14 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       .then(function (answer) {
         data = answer;
         fetchedAt = Date.now();
+        offline = false;
         all = collect(answer);
         posts = all.filter(function (p) { return val(p) !== null; });
         render();
       })
       .catch(function () {
-        problem(data
-          ? "Can't reach Gold's server just now. These are the prices as of " + fmtTime.format(clock()) + '.'
-          : "Can't reach Gold's server just now. It tries again every minute.");
+        offline = true;
+        renderStatus(clock());
       });
   }
 
@@ -107,31 +129,16 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     return list;
   }
 
-  function problem(text) {
-    var box = $('problem');
-    box.hidden = !text;
-    box.textContent = text || '';
-  }
-
   // ── drawing ──
 
   function render() {
     var now = clock();
-    var bad = data && data.status && data.status !== 'ok';
-    $('field').classList.toggle('fail', !!bad);
-    if (bad) {
-      var last = data.lastCheck ? Date.parse(data.lastCheck) : null;
-      problem("Facebook hasn't answered" + (last ? ' since ' + when(last, now) : ' for a while') +
-        ', so a newer price may be missing.');
-    } else {
-      problem(null);
-    }
     renderPicks();
     renderHero(now);
     renderOthers();
     renderChart();
     renderLinks();
-    renderFoot(now);
+    renderStatus(now);
   }
 
   function renderPicks() {
@@ -151,7 +158,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       w.className = 'whole';
       w.textContent = '–';
       price.appendChild(w);
-      $('posted').textContent = 'No price read yet. The first appears with the syndicate\'s next post.';
+      $('posted').textContent = 'No price yet';
       $('buy').textContent = '–';
       ['movepost', 'moveday'].forEach(function (id) { $(id).hidden = true; });
       return;
@@ -173,7 +180,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     mp.hidden = !prev;
     if (prev) {
       delta(mp.querySelector('.delta'), val(latest) - val(prev));
-      mp.querySelector('.since').textContent = 'since ' + when(prev.t, latest.t);
+      iconText(mp.querySelector('.since'), 'clock', when(prev.t, latest.t).replace('yesterday', 'Yest.'));
+      mp.title = 'Since the price before, at ' + when(prev.t, latest.t);
     }
     // Since the last post of the day before.
     var base = null;
@@ -182,7 +190,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     md.hidden = !base;
     if (base) {
       delta(md.querySelector('.delta'), val(latest) - val(base));
-      md.querySelector('.since').textContent = sameDay(latest.t, now) ? 'since yesterday' : 'on ' + fmtWeekday.format(latest.t);
+      iconText(md.querySelector('.since'), 'day', sameDay(latest.t, now) ? '1 day' : fmtWeekday.format(latest.t));
+      md.title = sameDay(latest.t, now) ? "Since yesterday's last price" : 'Over ' + fmtWeekday.format(latest.t);
     }
     var other = val(latest, OTHER[side]);
     $('buy').textContent = other === null ? '–' : n3(other);
@@ -193,7 +202,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var latest = posts[posts.length - 1];
     if (!latest) { return; }
     var el = $('posted');
-    el.textContent = 'Posted ' + when(latest.t, now) + ' in Amman · ' + ago(latest.t, now);
+    iconText(el, 'clock', when(latest.t, now) + ' · ' + ago(latest.t, now));
+    el.title = 'Posted ' + when(latest.t, now) + ', Amman time';
   }
 
   function renderOthers() {
@@ -204,7 +214,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       var price = function (p, s) { var x = p && p[k] && p[k][s || side]; return typeof x === 'number' ? x : null; };
       var row = document.createElement('button'); row.type = 'button'; row.className = 'row';
       row.setAttribute('aria-label', 'Show ' + NAMES[k]);
-      var name = document.createElement('span'); name.className = 'name'; name.textContent = NAMES[k];
+      var name = document.createElement('span'); name.className = 'name'; name.textContent = k.slice(1) + 'K';
       var sell = document.createElement('span'); sell.className = 'sell';
       var buy = document.createElement('span'); buy.className = 'rbuy';
       var move = document.createElement('span'); move.className = 'rmove';
@@ -221,7 +231,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
         if (before) { delta(move, now - price(before)); }
       } else {
         sell.textContent = '–';
-        buy.textContent = 'Not on the latest picture';
+        buy.textContent = '';
       }
       row.appendChild(name); row.appendChild(sell); row.appendChild(buy); row.appendChild(move);
       row.onclick = function () { choose(k, side); };
@@ -239,7 +249,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       b.type = 'button';
       var img = document.createElement('img'); img.src = latest.image; img.alt = ''; img.loading = 'lazy';
       b.appendChild(img);
-      b.appendChild(document.createTextNode('Official picture'));
+      b.setAttribute('aria-label', 'The official price picture'); b.title = 'The official price picture';
       b.onclick = function () {
         $('photoimg').src = latest.image;
         var d = $('photo');
@@ -250,20 +260,42 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     if (latest.url) {
       var a = document.createElement('a');
       a.href = latest.url; a.target = '_blank'; a.rel = 'noopener';
-      a.textContent = 'Post on Facebook';
+      a.appendChild(icon('out'));
+      a.setAttribute('aria-label', 'The post on Facebook'); a.title = 'The post on Facebook';
       nav.appendChild(a);
     }
   }
 
-  function renderFoot(now) {
-    var parts = [];
-    if (data && data.lastCheck) { parts.push('Checked Facebook ' + ago(Date.parse(data.lastCheck), now) + '.'); }
-    parts.push('Prices in Jordanian dinars per gram, times in Amman.');
-    if (!standalone() && window.matchMedia('(pointer: coarse)').matches) {
-      parts.push('Add Gold to your Home Screen to get a notification with each new price.');
+  // Whether the price is current: a calm dot when Facebook answers, a warning when it or Gold's server doesn't.
+  // Its words show on hover, and on a tap for a few seconds.
+  function renderStatus(now) {
+    var last = data && data.lastCheck ? Date.parse(data.lastCheck) : null;
+    var stale = data && data.status && data.status !== 'ok';
+    var bad = offline || stale;
+    var text = offline ? "Can't reach Gold's server" + (fetchedAt ? '; prices as of ' + fmtTime.format(fetchedAt) : '')
+      : stale ? "Facebook hasn't answered" + (last ? ' since ' + when(last, now) : ' for a while') + '; a newer price may be missing'
+      : last ? 'Checked Facebook ' + ago(last, now) : 'Checking Facebook';
+    $('field').classList.toggle('fail', !!stale);
+    var b = $('status');
+    b.classList.toggle('bad', !!bad);
+    b.title = text;
+    b.setAttribute('aria-label', text);
+    if (b.dataset.shown !== String(!!bad)) {
+      b.dataset.shown = String(!!bad);
+      b.textContent = '';
+      if (bad) { b.appendChild(icon('warn')); } else { var dot = document.createElement('span'); dot.className = 'live'; b.appendChild(dot); }
     }
-    $('foot').textContent = parts.join(' ');
+    $('statustip').textContent = text;
   }
+  var tipTimer = null;
+  $('status').addEventListener('click', function (e) {
+    e.stopPropagation();
+    var tip = $('statustip');
+    tip.hidden = !tip.hidden;
+    clearTimeout(tipTimer);
+    if (!tip.hidden) { tipTimer = setTimeout(function () { tip.hidden = true; }, 5000); }
+  });
+  document.addEventListener('click', function () { $('statustip').hidden = true; });
 
   // ── the chart: the chosen price as a step line, since a price holds until the next post ──
 
@@ -338,7 +370,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     sum.appendChild(b);
     var pct = startVal ? (d / startVal * 100) : 0;
     var word = { 7: 'this week', 30: 'this month', 90: 'in 3 months', 0: 'since ' + fmtDayMonth.format(posts[0].t) }[range];
-    sum.appendChild(document.createTextNode(' ' + (Math.abs(d) >= .0005 ? '(' + (pct > 0 ? '+' : '−') + Math.abs(pct).toFixed(1) + '%) ' : '') + word));
+    if (Math.abs(d) >= .0005) { sum.appendChild(document.createTextNode(' (' + (pct > 0 ? '+' : '−') + Math.abs(pct).toFixed(1) + '%)')); }
 
     var W = box.clientWidth, H = box.clientHeight;
     var m = { l: 2, r: 46, t: 18, b: 24 };
@@ -565,7 +597,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   // Every minute while the page is in view; at once on coming back to it (the phone's app switcher).
   setInterval(function () { if (!document.hidden) { load(); } }, REFRESH);
   // "31 min ago" moves on between fetches.
-  setInterval(function () { if (!document.hidden && data) { var now = clock(); renderPosted(now); renderFoot(now); } }, 20e3);
+  setInterval(function () { if (!document.hidden && data) { var now = clock(); renderPosted(now); renderStatus(now); } }, 20e3);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { load(); } });
   load();
   setUpPush();

@@ -26,10 +26,9 @@
 <div class="wrap">
   <header class="bar" id="topbar">
     <h1><span class="logo" aria-hidden="true"></span>Gold</h1>
-    <button class="btn small" id="pushon" type="button" hidden><span class="bell" aria-hidden="true"></span>Notify me</button>
+    <button class="btn icon" id="pushon" type="button" hidden aria-label="Notify me of each new price" title="Notify me of each new price"><span class="bell" aria-hidden="true"></span></button>
   </header>
   <main id="page">
-    <div id="problem" class="notice" role="status" hidden></div>
     <p id="pushsay" class="notice calm" hidden></p>
 
     <div class="layout">
@@ -42,18 +41,23 @@
             <button type="button" data-s="sell">Sell</button><button type="button" data-s="buy">Buy</button>
           </div>
         </div>
-        <p class="label" id="herolabel">21 karat, what shops charge per gram</p>
+        <p class="label sr" id="herolabel">21 karat, what shops charge per gram</p>
         <p class="price" id="price"><span class="whole">–</span></p>
         <div class="moves">
           <div class="move" id="movepost"><span class="delta"></span><span class="since"></span></div>
           <div class="move" id="moveday"><span class="delta"></span><span class="since"></span></div>
         </div>
-        <p class="meta"><span class="buy"><span id="otherside">Buy</span> <b id="buy">–</b></span><span id="posted"></span></p>
+        <div class="meta">
+          <span class="buy"><span id="otherside">Buy</span> <b id="buy">–</b></span>
+          <span class="posted" id="posted"></span>
+          <button class="status" id="status" type="button" aria-describedby="statustip"></button>
+          <span class="bubble" id="statustip" role="status" hidden></span>
+        </div>
       </section>
 
       <section class="panel chartpanel" aria-labelledby="charttitle">
         <div class="charthead">
-          <h2 id="charttitle">21 karat over time</h2>
+          <h2 id="charttitle" class="sr">21 karat over time</h2>
           <p class="chartsum" id="chartsum"></p>
           <div class="ranges" id="ranges" role="group" aria-label="Time range">
             <button type="button" data-r="7">1W</button><button type="button" data-r="30">1M</button><button type="button" data-r="90">3M</button><button type="button" data-r="0">All</button>
@@ -69,7 +73,6 @@
 
       <nav class="links" id="links" aria-label="Source"></nav>
     </div>
-    <p class="foot" id="foot"></p>
   </main>
 </div>
 
