@@ -141,10 +141,10 @@ h1 {
     line-height: 1.1;
     margin: 0;
 }
-/* The name's logo is the favicon itself, as a mask, so a new icon redraws the header too. The favicon
+/* The name's logo is the favicon itself, in its own golds, so a new icon redraws the header too. The favicon
    leaves 1/8 of its box as margin, hence the slightly larger box. */
 h1 .logo { height: calc(.85em * 64 / 56); aspect-ratio: 1; margin-inline: calc(.85em * -4 / 56); flex: none;
-  background: var(--gold-ink); -webkit-mask: url(/favicon.svg) center / contain no-repeat; mask: url(/favicon.svg) center / contain no-repeat; }
+  background: url(/favicon.svg) center / contain no-repeat; }
 
 /* ── buttons ── glass, except the one you are most likely to want. */
 .btn {

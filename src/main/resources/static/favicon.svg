@@ -1,10 +1,10 @@
 <!--
-  Gold's logo (a gold ingot, laid corner to corner), flat in its own colour with no tile behind it: the browser-tab version.
+  Gold's logo (two gold bars, one leaning on the other), flat in its own colour with no tile behind it: the browser-tab version.
   It takes the app's deeper colour on a light tab bar and its bright one on a dark tab bar. The home-screen
   icons are the same logo drawn as lit glass on a dark tile.
 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
   <style>.i{color:#8C5A0C}@media (prefers-color-scheme:dark){.i{color:#F2C230}}</style>
   <defs></defs>
-  <g transform="translate(32 32) scale(1.231) translate(-32 -32)"><g class="i" transform="translate(32 32) scale(0.74) translate(-50 -50)" fill="currentColor"><path d="M37.82 80.73L77.25 41.30L65.65 36.66L33.18 69.13Z" fill="#C98A12"/><path d="M77.25 41.30L67.97 20.43L55.22 19.27L65.65 36.66Z" fill="#7A4E08"/><path d="M33.18 69.13L65.65 36.66L55.22 19.27L22.75 51.74Z" fill="#F2C230"/><path d="M22.75 51.74L55.22 19.27L56.52 21.44L24.05 53.91Z" fill="#FFF1B8"/></g></g>
+  <g transform="translate(32 32) scale(1) translate(-32 -32)"><g class="i" transform="translate(32 32) scale(1) translate(-50 -50)" fill="currentColor"><g transform="translate(18 18)"><clipPath id="gfc"><path d="M12 28L36 28L40 36L44 52L4 52L8 36Z"/></clipPath><path d="M8 36L40 36L44 52L4 52Z" fill="#C98A12"/><path d="M12 28L36 28L40 36L8 36Z" fill="#F2C230"/><path d="M28 8L52 8L56 16L60 32L20 32L24 16Z" fill="none" stroke="#4A2C03" stroke-width="8" stroke-linejoin="round" clip-path="url(#gfc)"/><path d="M24 16L56 16L60 32L20 32Z" fill="#C98A12"/><path d="M28 8L52 8L56 16L24 16Z" fill="#F2C230"/></g></g></g>
 </svg>
