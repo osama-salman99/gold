@@ -68,7 +68,8 @@ public class Tracker {
     public synchronized void check() {
         lastTry = Instant.now();
         try {
-            List<FacebookPage.Post> seen = facebook.latest();
+            // A picture known only by its id (the history import) counts as known too.
+            List<FacebookPage.Post> seen = facebook.latest(photoId -> posts.known(photoId, photoId));
             // Oldest first, so a burst of several new posts notifies in order and only the newest price counts.
             for (FacebookPage.Post p : seen.reversed()) {
                 if (!posts.known(p.id(), p.photoId())) {

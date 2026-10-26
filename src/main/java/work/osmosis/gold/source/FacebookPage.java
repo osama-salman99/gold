@@ -9,6 +9,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Value;
@@ -16,7 +17,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * The Syndicate's Facebook page, read the way a search engine sees it. A logged-out browser only gets the login
- * wall, but a crawler is shown the page's newest post with its publish time and picture, which is all Gold needs.
+ * wall. Since 2026-10-26 crawlers get it on the page itself too, but are still shown its photos tab (the newest
+ * pictures, newest first) and each photo's own page, which carries the post's id, publish time and full picture.
  */
 @Component
 public class FacebookPage {
@@ -25,9 +27,11 @@ public class FacebookPage {
     public record Post(String id, String photoId, Instant postedAt, String imageUrl) {
     }
 
-    private static final Pattern STORY = Pattern.compile("\"post_id\":\"(\\d+)\",\"creation_time\":(\\d{10})");
-    private static final Pattern PHOTO = Pattern.compile("\"__typename\":\"Photo\",\"__isNode\":\"Photo\",\"id\":\"(\\d+)\"");
-    private static final Pattern IMAGE = Pattern.compile("\"uri\":\"(https:\\\\/\\\\/scontent[^\"]+)\"");
+    /** New pictures beyond this many in one check wait for the next one, so a long outage doesn't fire a burst. */
+    static final int NEWEST = 4;
+
+    private static final Pattern PHOTO = Pattern.compile("\"__typename\":\"Photo\",\"id\":\"(\\d+)\"");
+    private static final Pattern POST_ID = Pattern.compile("\"post_id\":\"(\\d+)\"");
 
     private final String pageUrl;
     private final String userAgent;
@@ -42,26 +46,20 @@ public class FacebookPage {
         this.userAgent = userAgent;
     }
 
-    /** The posts the page shows now, newest first. Throws when Facebook answers with anything but the page. */
-    public List<Post> latest() throws IOException, InterruptedException {
-        HttpResponse<String> res = http.send(request(pageUrl), HttpResponse.BodyHandlers.ofString());
-        // Facebook moves its own addresses around (/jjsjo/posts/ began sending to /jjsjo/ on 2026-10-26), so a hop
-        // or two within www.facebook.com is followed. Anywhere else, such as a login page, is a failure.
-        for (int hops = 0; hops < 3 && res.statusCode() / 100 == 3; hops++) {
-            URI next = res.headers().firstValue("location").map(l -> URI.create(pageUrl).resolve(l)).orElse(null);
-            if (next == null || !"https".equals(next.getScheme()) || !"www.facebook.com".equals(next.getHost())
-                    || next.getPath().startsWith("/login")) {
-                break;
+    /**
+     * The posts behind the newest pictures not yet known, newest first. Only those pictures' own pages are opened,
+     * so a quiet check costs one request. Throws when Facebook answers with anything but the page.
+     */
+    public List<Post> latest(Predicate<String> knownPhoto) throws IOException, InterruptedException {
+        List<String> ids = photoIds(get(pageUrl + "photos/"));
+        if (ids.isEmpty()) {
+            throw new IOException("Facebook's photos page had no pictures in it");
+        }
+        List<Post> posts = new ArrayList<>();
+        for (String photoId : ids.subList(0, Math.min(NEWEST, ids.size()))) {
+            if (!knownPhoto.test(photoId)) {
+                posts.add(photo(photoId, get(pageUrl + "photos/" + photoId + "/")));
             }
-            res = http.send(request(next.toString()), HttpResponse.BodyHandlers.ofString());
-        }
-        if (res.statusCode() != 200) {
-            throw new IOException("Facebook answered " + res.statusCode()
-                    + res.headers().firstValue("location").map(l -> " to " + l).orElse(""));
-        }
-        List<Post> posts = parse(res.body());
-        if (posts.isEmpty()) {
-            throw new IOException("Facebook's page had no posts in it (" + res.body().length() + " characters)");
         }
         return posts;
     }
@@ -78,35 +76,31 @@ public class FacebookPage {
         return res.body();
     }
 
+    /** The photos tab's pictures, newest first. The page repeats some of them, so each id is kept once. */
+    static List<String> photoIds(String html) {
+        List<String> ids = new ArrayList<>();
+        for (Matcher m = PHOTO.matcher(html); m.find(); ) {
+            if (!ids.contains(m.group(1))) {
+                ids.add(m.group(1));
+            }
+        }
+        return ids;
+    }
+
     /**
-     * Each post's id and time come together; its picture follows it in the page's data, before the next post.
-     * The same post can appear more than once (the page repeats it for different views), so ids are kept once.
+     * A photo's own page: the photo's entry holds its publish time and full-size picture, and the post it belongs to
+     * is named elsewhere on the page. A photo posted outside any post is its own post.
      */
-    static List<Post> parse(String html) {
-        record Mark(int at, String id, long time) {
+    static Post photo(String photoId, String html) throws IOException {
+        Matcher m = Pattern.compile("\"id\":\"" + photoId
+                + "\".{0,2000}?\"created_time\":(\\d{10}),\"image\":\\{\"uri\":\"(https:\\\\/\\\\/scontent[^\"]+)\"")
+                .matcher(html);
+        if (!m.find()) {
+            throw new IOException("Photo " + photoId + "'s page had no picture in it (" + html.length() + " characters)");
         }
-        List<Mark> marks = new ArrayList<>();
-        for (Matcher m = STORY.matcher(html); m.find(); ) {
-            marks.add(new Mark(m.start(), m.group(1), Long.parseLong(m.group(2))));
-        }
-        List<Post> posts = new ArrayList<>();
-        for (int i = 0; i < marks.size(); i++) {
-            Mark mark = marks.get(i);
-            if (posts.stream().anyMatch(p -> p.id().equals(mark.id()))) {
-                continue;
-            }
-            int end = marks.stream().skip(i + 1).filter(m -> !m.id().equals(mark.id())).mapToInt(Mark::at)
-                    .findFirst().orElse(html.length());
-            String section = html.substring(mark.at(), Math.min(end, mark.at() + 60_000));
-            Matcher photo = PHOTO.matcher(section);
-            Matcher image = IMAGE.matcher(section);
-            if (photo.find() && image.find()) {
-                posts.add(new Post(mark.id(), photo.group(1), Instant.ofEpochSecond(mark.time()),
-                        unescape(image.group(1))));
-            }
-        }
-        posts.sort((a, b) -> b.postedAt().compareTo(a.postedAt()));
-        return posts;
+        Matcher post = POST_ID.matcher(html);
+        Instant postedAt = Instant.ofEpochSecond(Long.parseLong(m.group(1)));
+        return new Post(post.find() ? post.group(1) : photoId, photoId, postedAt, unescape(m.group(2)));
     }
 
     /** A string as it sits inside the page's JSON: slashes and other characters escaped. */
@@ -117,6 +111,25 @@ public class FacebookPage {
             u.appendReplacement(out, Matcher.quoteReplacement(String.valueOf((char) Integer.parseInt(u.group(1), 16))));
         }
         return u.appendTail(out).toString();
+    }
+
+    /** A page's HTML. Facebook moves its own addresses around, so a hop or two within www.facebook.com is followed;
+     * anywhere else, such as a login page, is a failure. */
+    private String get(String url) throws IOException, InterruptedException {
+        HttpResponse<String> res = http.send(request(url), HttpResponse.BodyHandlers.ofString());
+        for (int hops = 0; hops < 3 && res.statusCode() / 100 == 3; hops++) {
+            URI next = res.headers().firstValue("location").map(l -> URI.create(url).resolve(l)).orElse(null);
+            if (next == null || !"https".equals(next.getScheme()) || !"www.facebook.com".equals(next.getHost())
+                    || next.getPath().startsWith("/login")) {
+                break;
+            }
+            res = http.send(request(next.toString()), HttpResponse.BodyHandlers.ofString());
+        }
+        if (res.statusCode() != 200) {
+            throw new IOException("Facebook answered " + res.statusCode()
+                    + res.headers().firstValue("location").map(l -> " to " + l).orElse(""));
+        }
+        return res.body();
     }
 
     private HttpRequest request(String url) {

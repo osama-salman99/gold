@@ -8,9 +8,11 @@ The Jewelers Syndicate (نقابة أصحاب محلات تجارة وصياغة
 on its Facebook page, https://www.facebook.com/jjsjo/, several times a day. Its own website's price table is
 out of date, and news sites copy the picture late, so neither is used.
 
-- **Checking.** Facebook's public page is fetched the way a search engine sees it (no login), which shows the
-  latest post with its exact publish time and picture. Every 2 minutes from 07:00 to 23:00 Amman time, every
-  15 minutes at night (`gold.check.*` in `application.yml`).
+- **Checking.** Facebook's pages are fetched the way a search engine sees them (no login). The page itself now
+  sends search engines to the login too (since 2026-10-26), so Gold reads its photos tab for the newest pictures
+  and opens only an unseen picture's own page, which gives the post's exact publish time and the full picture.
+  Every 2 minutes from 07:00 to 23:00 Amman time, every 15 minutes at night (`gold.check.*` in `application.yml`).
+  A previously-read picture's prices are filled in again whenever the reader learns an older design.
 - **Reading the picture.** `read/` reads the date, time and the sell and buy prices for 24K, 21K and 18K by
   matching the digits against the picture's own font. It refuses rather than guesses: a picture it cannot read
   is kept, shown as a link, and not used for prices.

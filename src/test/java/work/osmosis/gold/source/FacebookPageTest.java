@@ -1,6 +1,7 @@
 package work.osmosis.gold.source;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -12,31 +13,39 @@ import org.junit.jupiter.api.Test;
 class FacebookPageTest {
 
     @Test
-    void readsTheLatestPostFromTheRealPage() throws IOException {
-        String html;
-        try (var in = getClass().getResourceAsStream("/source/facebook-posts.html")) {
-            html = new String(in.readAllBytes(), StandardCharsets.UTF_8);
-        }
-        List<FacebookPage.Post> posts = FacebookPage.parse(html);
-        assertEquals(1, posts.size());
-        FacebookPage.Post p = posts.getFirst();
+    void listsTheNewestPicturesFromTheRealPhotosTab() throws IOException {
+        List<String> ids = FacebookPage.photoIds(sample("facebook-photos.html"));
+        assertEquals(List.of("1630306438893801", "1629996125591499", "1629295048994940", "1628990769025368"), ids);
+    }
+
+    @Test
+    void readsThePostTimeAndFullPictureFromARealPhotoPage() throws IOException {
+        FacebookPage.Post p = FacebookPage.photo("1630306438893801", sample("facebook-photo.html"));
         assertEquals("1630306458893799", p.id());
         assertEquals("1630306438893801", p.photoId());
         assertEquals(Instant.ofEpochSecond(1793023249L), p.postedAt());
         assertTrue(p.imageUrl().startsWith("https://scontent-fra3-1.xx.fbcdn.net/v/"), p.imageUrl());
-        assertTrue(!p.imageUrl().contains("\\"), p.imageUrl());
+        assertTrue(p.imageUrl().contains("ctp=s600x1098&"), p.imageUrl());
     }
 
     @Test
-    void keepsEachPostsOwnPictureAndPutsTheNewestFirst() {
-        String html = story("111", 1_700_000_000L, "901", "a") + story("222", 1_700_009_000L, "902", "b")
-                + story("111", 1_700_000_000L, "901", "a");
-        List<FacebookPage.Post> posts = FacebookPage.parse(html);
-        assertEquals(List.of("222", "111"), posts.stream().map(FacebookPage.Post::id).toList());
-        assertEquals("902", posts.get(0).photoId());
-        assertEquals("https://scontent.example/b.jpg", posts.get(0).imageUrl());
-        assertEquals("901", posts.get(1).photoId());
-        assertEquals("https://scontent.example/a.jpg", posts.get(1).imageUrl());
+    void keepsEachPictureOnceInTheTabsOrder() {
+        String html = photo("902") + photo("901") + photo("902");
+        assertEquals(List.of("902", "901"), FacebookPage.photoIds(html));
+    }
+
+    @Test
+    void aPhotoOutsideAnyPostIsItsOwnPost() throws IOException {
+        String html = "{\"id\":\"903\",\"owner\":{\"id\":\"1\"},\"created_time\":1700000000,"
+                + "\"image\":{\"uri\":\"https:\\/\\/scontent.example\\/c.jpg\"}}";
+        FacebookPage.Post p = FacebookPage.photo("903", html);
+        assertEquals("903", p.id());
+        assertEquals("https://scontent.example/c.jpg", p.imageUrl());
+    }
+
+    @Test
+    void refusesAPageWithoutThePicture() {
+        assertThrows(IOException.class, () -> FacebookPage.photo("903", "<html>login</html>"));
     }
 
     @Test
@@ -44,9 +53,13 @@ class FacebookPageTest {
         assertEquals("https://x/y?a=1&b=2", FacebookPage.unescape("https:\\/\\/x\\/y?a=1\\u0026b=2"));
     }
 
-    private static String story(String id, long time, String photo, String name) {
-        return "{\"post_id\":\"" + id + "\",\"creation_time\":" + time + ",\"att\":{\"__typename\":\"Photo\","
-                + "\"__isNode\":\"Photo\",\"id\":\"" + photo + "\",\"image\":{\"uri\":\"https:\\/\\/scontent.example\\/"
-                + name + ".jpg\"}}}";
+    private String sample(String name) throws IOException {
+        try (var in = getClass().getResourceAsStream("/source/" + name)) {
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+    }
+
+    private static String photo(String id) {
+        return "{\"__typename\":\"Photo\",\"id\":\"" + id + "\",\"viewer_image\":{\"uri\":\"x\"}}";
     }
 }
