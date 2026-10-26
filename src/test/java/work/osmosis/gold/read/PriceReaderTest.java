@@ -136,6 +136,8 @@ class PriceReaderTest {
         }
     }
 
+    /** A read takes ~120 ms on a quiet machine. The VPS builds two apps at once and then takes past 200, so the
+     * limit only catches a reader that has become several times slower. */
     @Test
     void readsFastOnceWarm() throws IOException {
         for (Sample s : samples) {
@@ -148,7 +150,7 @@ class PriceReaderTest {
                 READER.read(big);
             }
             long ms = (System.nanoTime() - start) / 5 / 1_000_000;
-            assertTrue(ms < 200, s.file() + " took " + ms + " ms at 1080 px");
+            assertTrue(ms < 1000, s.file() + " took " + ms + " ms at 1080 px");
         }
     }
 
