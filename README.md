@@ -24,8 +24,6 @@ out of date, and news sites copy the picture late, so neither is used.
   is kept, shown as a link, and not used for prices.
 - **Keeping.** Every post is stored with its picture in `data/` (H2 database plus `data/images/`), so each
   price can be checked against the original.
-- **Telling.** A new 21K price is pushed to every phone that turned notifications on (Web Push, no third
-  party). Nothing is sent when a post repeats the previous price.
 
 ## Older posts
 
@@ -39,7 +37,6 @@ renamed `posts.json.done`.
   minutes without a successful check. Each post: `{id, postedAt, stampedAt, url, image, k24, k21, k18}` with
   `{sell, buy}` in dinars per gram.
 - `GET /api/image/{id}` — the Syndicate's picture for a post.
-- `GET /api/push/key`, `PUT /api/push/subscription` — notifications, as in Care.
 
 ## Running
 

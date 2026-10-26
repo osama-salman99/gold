@@ -510,88 +510,6 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   window.addEventListener('resize', function () { var w = chartBox.clientWidth; if (w !== lastW) { lastW = w; renderChart(); } });
   $('photo').addEventListener('click', function (e) { if (e.target === this) { this.close(); } });
 
-  // ── notifications, only in the home-screen app (iOS allows them nowhere else), asked for from a tap ──
-
-  function standalone() {
-    return window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
-  }
-
-  function setUpPush() {
-    if (!standalone() || !('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) { return; }
-    navigator.serviceWorker.register('/sw.js').then(function (reg) {
-      if (Notification.permission === 'granted') { subscribe(reg); return; }
-      askForPush(reg, Notification.permission === 'denied');
-    }).catch(function () {});
-  }
-
-  function askForPush(reg, denied) {
-    var say = $('pushsay'), btn = $('pushon');
-    btn.hidden = denied;
-    say.hidden = !denied;
-    say.textContent = denied ? 'Notifications are off for Gold. Turn them on in Settings › Notifications › Gold.' : '';
-    btn.onclick = function () {
-      // Straight from the tap, or iOS refuses to ask.
-      Notification.requestPermission().then(function (p) {
-        if (p === 'granted') {
-          btn.hidden = true;
-          subscribe(reg).then(function (ok) {
-            say.hidden = false;
-            say.textContent = ok ? "You'll get a notification with each new price." : "Notifications are allowed, but signing up didn't work. Gold tries again next time it opens.";
-            setTimeout(function () { say.hidden = true; }, 6000);
-          });
-        } else { askForPush(reg, p === 'denied'); }
-      });
-    };
-  }
-
-  function subscribe(reg) {
-    return fetch('/api/push/key', { credentials: 'same-origin', cache: 'no-store' })
-      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('no key')); })
-      .then(function (answer) {
-        var key = bytes(answer.key);
-        return reg.pushManager.getSubscription().then(function (sub) {
-          // Signed up with another key (the server's was replaced): sign up again, or nothing arrives.
-          if (sub && sub.options.applicationServerKey && !same(new Uint8Array(sub.options.applicationServerKey), key)) {
-            return sub.unsubscribe().then(function () { return null; });
-          }
-          return sub;
-        }).then(function (sub) {
-          return sub || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
-        });
-      })
-      .then(function (sub) { return send('PUT', '/api/push/subscription', sub.toJSON()); })
-      .then(function () { return true; })
-      .catch(function () { return false; });
-  }
-
-  // The page has no login, so a plain request; if the server ever asks for a CSRF token, fetch one and retry.
-  function send(method, path, body, token) {
-    var headers = { 'Content-Type': 'application/json' };
-    if (token) { headers[token.headerName] = token.token; }
-    return fetch(path, { method: method, credentials: 'same-origin', headers: headers, body: JSON.stringify(body) })
-      .then(function (r) {
-        if (r.status === 403 && !token) {
-          return fetch('/api/csrf', { credentials: 'same-origin' })
-            .then(function (c) { return c.ok ? c.json() : Promise.reject(new Error('forbidden')); })
-            .then(function (t) { return send(method, path, body, t); });
-        }
-        return r.ok ? r.json() : Promise.reject(new Error(String(r.status)));
-      });
-  }
-
-  function bytes(b64url) {
-    var s = atob(b64url.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((b64url.length + 3) % 4));
-    var out = new Uint8Array(s.length);
-    for (var i = 0; i < s.length; i++) { out[i] = s.charCodeAt(i); }
-    return out;
-  }
-
-  function same(a, b) {
-    if (a.length !== b.length) { return false; }
-    for (var i = 0; i < a.length; i++) { if (a[i] !== b[i]) { return false; } }
-    return true;
-  }
-
   // ── keeping it current ──
 
   // Every minute while the page is in view; at once on coming back to it (the phone's app switcher).
@@ -600,5 +518,4 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   setInterval(function () { if (!document.hidden && data) { var now = clock(); renderPosted(now); renderStatus(now); } }, 20e3);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { load(); } });
   load();
-  setUpPush();
 })();

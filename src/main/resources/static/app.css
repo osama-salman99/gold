@@ -120,7 +120,7 @@ body {
 }
 #page::-webkit-scrollbar { display: none; }
 
-/* ── The bar ── the name, and the one button the page has. */
+/* ── The bar ── the name. */
 .bar {
     flex: none;
     position: relative;
@@ -166,35 +166,10 @@ h1 .logo { height: calc(.85em * 64 / 56); aspect-ratio: 1; margin-inline: calc(.
 }
 .btn:active { transform: scale(.975); background: rgba(var(--lift), .12); transition-duration: 90ms; }
 .btn.small { padding: 6px 12px; font-size: 14px; border-radius: 10px; }
-.btn.icon { width: var(--control); height: var(--control); padding: 0; justify-content: center; border-radius: 12px; }
-.btn.icon .bell { width: 18px; height: 18px; }
 /* Line icons beside a few words; they take the words' colour. */
 .ic { display: inline-flex; flex: none; width: 1em; height: 1em; margin-right: .32em; position: relative; top: .12em; }
 .ic svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.btn[hidden] { display: none; }
 .btn:focus-visible, .ranges button:focus-visible, .links a:focus-visible, .links button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-.bell { width: 14px; height: 14px; background: var(--gold-ink);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1.5a4.5 4.5 0 0 0-4.5 4.5v3L2 11.5h12L12.5 9V6A4.5 4.5 0 0 0 8 1.5ZM6 13a2 2 0 0 0 4 0Z'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1.5a4.5 4.5 0 0 0-4.5 4.5v3L2 11.5h12L12.5 9V6A4.5 4.5 0 0 0 8 1.5ZM6 13a2 2 0 0 0 4 0Z'/%3E%3C/svg%3E") center / contain no-repeat; }
-
-/* ── notices ── */
-.notice {
-    margin: 4px 0 14px;
-    padding: 11px 14px;
-    border-radius: 12px;
-    border: 1px solid color-mix(in srgb, var(--ember) 34%, transparent);
-    border-left: 3px solid var(--ember);
-    background: color-mix(in srgb, var(--ember) 14%, transparent);
-    color: color-mix(in srgb, var(--ember) 65%, var(--text));
-    font-size: 14px;
-}
-.notice.calm {
-    border-color: color-mix(in srgb, var(--gold) 30%, transparent);
-    border-left-color: var(--gold);
-    background: color-mix(in srgb, var(--gold) 12%, transparent);
-    color: var(--text);
-}
-.notice[hidden] { display: none; }
 
 /* ── the price ── the one loud thing on the page. */
 .hero { padding: 10px 0 22px; }
@@ -303,7 +278,7 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
 .charthead .ranges { grid-area: ranges; }
 .chartsum { grid-area: sum; margin: 0; font-size: 15px; color: var(--soft); }
 .chartsum b { font-weight: 800; }
-/* Every control is one height (--control), so switches, the bell and the link buttons line up and look alike. */
+/* Every control is one height (--control), so the switches and the link buttons line up and look alike. */
 :root { --control: 40px; }
 .ranges { display: flex; flex: none; height: var(--control); box-sizing: border-box; padding: 3px; gap: 2px; border-radius: 12px; background: rgba(var(--lift), .07); }
 .ranges button {
