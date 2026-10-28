@@ -50,9 +50,10 @@ gold:
   # Where the official pictures are kept, one file per post, relative to the working directory.
   data-dir: data
   check:
-    # Amman time. The Syndicate posts during the shop day, so it is checked more often then than at night.
-    # Facebook sends the server to its login page when it is asked too often (every 2 minutes was too often).
+    # Amman time. The day and night intervals can differ, since the Syndicate posts during the shop day.
+    # Facebook sends the server to its login page for hours at a time; every 2 and every 10 minutes fared about
+    # the same, so it asks only every 2 hours, day and night.
     day-start: "07:00"
     day-end: "23:00"
-    day-every: 10m
-    night-every: 15m
+    day-every: 2h
+    night-every: 2h
