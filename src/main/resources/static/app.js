@@ -202,7 +202,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var latest = posts[posts.length - 1];
     if (!latest) { return; }
     var el = $('posted');
-    iconText(el, 'clock', when(latest.t, now) + ', ' + ago(latest.t, now));
+    iconText(el, 'clock', when(latest.t, now));
+    var a = document.createElement('span'); a.className = 'ago'; a.textContent = ago(latest.t, now); el.appendChild(a);
     el.title = 'Posted ' + when(latest.t, now) + ', Amman time';
   }
 
@@ -448,8 +449,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var bb = document.createElement('b'); bb.textContent = n3(val(p)) + ' JD';
     s.tip.appendChild(bb);
     var other = val(p, OTHER[side]);
-    s.tip.appendChild(document.createTextNode((other === null ? '' : WORD[OTHER[side]] + ' ' + n3(other) + ', ') +
-      fmtFull.format(p.t) + ', ' + fmtTime.format(p.t)));
+    if (other !== null) { var o = document.createElement('div'); o.textContent = WORD[OTHER[side]] + ' ' + n3(other) + ' JD'; s.tip.appendChild(o); }
+    var d = document.createElement('div'); d.className = 'tipwhen'; d.textContent = fmtFull.format(p.t) + ' at ' + fmtTime.format(p.t); s.tip.appendChild(d);
     s.tip.hidden = false;
     var tw = s.tip.offsetWidth;
     var left = x + 12 + tw > s.W - 4 ? x - 12 - tw : x + 12;

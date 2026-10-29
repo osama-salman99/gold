@@ -231,6 +231,8 @@ h1 .logo { height: calc(.85em * 64 / 56); aspect-ratio: 1; margin-inline: calc(.
 }
 .meta b { color: var(--text); font-weight: 700; }
 .meta .buy { color: var(--soft); }
+.meta .posted .ago { margin-left: .5em; opacity: .7; }
+.tip .tipwhen { opacity: .8; }
 /* Is the price current: a calm dot, or a warning. Its words show on hover and on a tap. */
 .status {
     display: inline-grid;
