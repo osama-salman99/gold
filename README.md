@@ -22,7 +22,7 @@ out of date, and news sites copy the picture late, so neither is used.
 - **Reading the picture.** `read/` reads the date, time and the sell and buy prices for 24K, 21K and 18K by
   matching the digits against the picture's own font. It refuses rather than guesses: a picture it cannot read
   is kept, shown as a link, and not used for prices.
-- **Keeping.** Every post is stored with its picture in `data/` (H2 database plus `data/images/`), so each
+- **Keeping.** Every post is stored in the VPS's PostgreSQL (database `gold`) with its picture in `data/images/`, so each
   price can be checked against the original.
 
 ## Older posts

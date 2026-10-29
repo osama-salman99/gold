@@ -24,6 +24,7 @@ public class Tracker {
 
     private final FacebookPage facebook;
     private final Posts posts;
+    private final Leader leader;
     private final LocalTime dayStart;
     private final LocalTime dayEnd;
     private final Duration dayEvery;
@@ -33,11 +34,12 @@ public class Tracker {
     private volatile Instant lastCheck;
     private volatile String lastError;
 
-    public Tracker(FacebookPage facebook, Posts posts,
+    public Tracker(FacebookPage facebook, Posts posts, Leader leader,
             @Value("${gold.check.day-start}") LocalTime dayStart, @Value("${gold.check.day-end}") LocalTime dayEnd,
             @Value("${gold.check.day-every}") Duration dayEvery, @Value("${gold.check.night-every}") Duration nightEvery) {
         this.facebook = facebook;
         this.posts = posts;
+        this.leader = leader;
         this.dayStart = dayStart;
         this.dayEnd = dayEnd;
         this.dayEvery = dayEvery;
@@ -50,7 +52,8 @@ public class Tracker {
         Instant now = Instant.now();
         LocalTime amman = now.atZone(AMMAN).toLocalTime();
         boolean day = !amman.isBefore(dayStart) && amman.isBefore(dayEnd);
-        if (Duration.between(lastTry, now).compareTo(day ? dayEvery : nightEvery) >= 0) {
+        // While a deploy runs two copies, only the one holding the lock asks Facebook.
+        if (Duration.between(lastTry, now).compareTo(day ? dayEvery : nightEvery) >= 0 && leader.holds()) {
             check();
         }
     }
