@@ -610,8 +610,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
       var chips = document.createElement('div'); chips.className = 'chips';
       var ks = Object.keys(karats);
-      chips.appendChild(chip('scale', grams.toFixed(3).replace(/\.?0+$/, '') + ' g' + (ks.length === 1 ? ' ' + KARAT_LABEL[ks[0]] : ''),
-        'All the gold you bought'));
+      chips.appendChild(chip('scale', grams.toFixed(3).replace(/\.?0+$/, '') + ' g', 'All the gold you bought'));
+      if (ks.length === 1) { chips.appendChild(chip('gem', KARAT_LABEL[ks[0]], 'All of it is ' + KARAT_LABEL[ks[0]] + ' gold')); }
       chips.appendChild(chip('receipt', jd(paid) + ' JD', 'What you paid in all'));
       if (ks.length === 1 && grams > 0) {
         var now = priceOf(ks[0], 'buy');
