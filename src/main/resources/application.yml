@@ -28,6 +28,9 @@ server:
   address: 127.0.0.1
   # Caddy terminates TLS; honour X-Forwarded-* so redirects use the external https host.
   forward-headers-strategy: framework
+  error:
+    # A refused purchase says why ("Enter how many grams you bought.") and the page shows it.
+    include-message: always
 
 management:
   server:
@@ -41,6 +44,12 @@ management:
   endpoint:
     health:
       show-details: never
+
+osmosis:
+  auth:
+    # The fleet's login wall covers everything not listed here. The prices, their pictures and the page itself are
+    # public; your purchases (/api/purchases) and the sign-in link (/mine) are not.
+    public-paths: /,/index.html,/manifest.json,/icon-192.png,/icon-512.png,/icon-maskable-512.png,/api/prices,/api/image/**
 
 logging:
   level:

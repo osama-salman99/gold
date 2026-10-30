@@ -20,6 +20,8 @@ repositories {
 }
 
 dependencies {
+    // The fleet's single-sign-on wall, kept to your own purchases: the prices stay public (osmosis.auth.public-paths).
+    implementation project(':auth-core')
     // The shared /version endpoint, which reads the osmosis-version resource written below.
     implementation project(':version-core')
 
@@ -29,9 +31,12 @@ dependencies {
 
     // The VPS's PostgreSQL, so two copies can share the history while a deploy hands over between them.
     runtimeOnly 'org.postgresql:postgresql'
+    // Tests run on an in-memory database instead.
+    testRuntimeOnly 'com.h2database:h2'
 
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+    testImplementation 'org.springframework.security:spring-security-test'
 }
 
 tasks.named('test') {

@@ -61,9 +61,9 @@ jobs:
       - name: Build
         run: |
           chmod +x ./gradlew
-          # The shared library's tests run in its own repo on every change to it, so a
+          # The shared libraries' tests run in its own repo on every change to it, so a
           # release skips them instead of repeating them for every service.
-          ./gradlew clean build --parallel -PosmosisVersion=v${RELEASE_NUMBER} -x :version-core:test
+          ./gradlew clean build --parallel -PosmosisVersion=v${RELEASE_NUMBER} -x :auth-core:test -x :version-core:test
 
       - name: Resolve artifact and tag
         id: art

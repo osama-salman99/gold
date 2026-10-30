@@ -269,7 +269,7 @@ h1 .logo { height: calc(.85em * 64 / 56); aspect-ratio: 1; margin-inline: calc(.
 }
 .bubble[hidden] { display: none; }
 
-/* ── panels ── one glass sheet for the chart. */
+/* ── panels ── glass sheets for your gold and the chart. */
 .panel {
     position: relative;
     border-radius: 20px;
@@ -333,6 +333,77 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
 .tip[hidden] { display: none; }
 .empty { display: grid; place-items: center; height: 100%; color: var(--soft); font-size: 14px; text-align: center; }
 
+/* ── your gold ── only when signed in: what it would sell for now, against what you paid. */
+.mine { padding: 16px 16px 14px; }
+.worth { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+.worth .total { margin: 0; font-size: 34px; font-weight: 800; letter-spacing: -.035em; line-height: 1.1; }
+.worth .total .unit, .bpaid .unit { margin-left: .3em; font-size: 15px; font-weight: 700; letter-spacing: 0; color: var(--gold-ink); }
+.gain { display: inline-flex; align-items: baseline; gap: 0; padding: 4px 10px; border-radius: 999px; font-size: 15px; font-weight: 700;
+  background: color-mix(in srgb, currentColor 13%, transparent); white-space: nowrap; }
+.gain .pct { margin-left: .5em; font-weight: 500; opacity: .85; }
+.bmove .gain { font-size: 13px; padding: 2px 8px; }
+/* Paid against worth: gold up to the smaller, then the gain (green) or the loss (red, striped). */
+.pbar { display: flex; height: 10px; margin: 14px 0 12px; border-radius: 5px; overflow: hidden; background: rgba(var(--lift), .08); }
+.pbar .pbase { background: var(--metal); }
+.pbar .pdiff.gain { padding: 0; border-radius: 0; background: var(--up); }
+.pbar .pdiff.loss { padding: 0; border-radius: 0;
+  background: repeating-linear-gradient(135deg, var(--down) 0 4px, color-mix(in srgb, var(--down) 45%, transparent) 4px 8px); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; padding: 5px 11px; border-radius: 999px; font-size: 14px; font-weight: 600;
+  background: rgba(var(--lift), .07); color: var(--text); }
+.chip .ic, .mineempty .ic { top: 0; color: var(--gold-ink); }
+.mineempty { margin: 0; color: var(--soft); font-size: 15px; }
+
+.buys { list-style: none; margin: 14px 0 0; padding: 0; }
+.buys:empty { display: none; }
+.buyrow { display: grid; grid-template-columns: 1fr auto auto; grid-template-areas: "what paid del" "when move del";
+  align-items: center; gap: 2px 12px; padding: 11px 0; border-top: 1px solid rgba(var(--lift), .09); }
+.bwhat { grid-area: what; display: flex; align-items: center; gap: 8px; }
+.bwhat b { font-size: 17px; font-weight: 800; }
+.kchip { padding: 1px 7px; border-radius: 6px; font-size: 12px; font-weight: 700; color: var(--gold-ink);
+  background: color-mix(in srgb, var(--gold) 16%, transparent); }
+.bwhen { grid-area: when; font-size: 14px; color: var(--soft); }
+.bpaid { grid-area: paid; text-align: right; font-size: 17px; font-weight: 700; }
+.bpaid .unit { font-size: 12px; color: var(--soft); }
+.bmove { grid-area: move; text-align: right; }
+.bdel { grid-area: del; font: inherit; font-size: 17px; display: inline-grid; place-items: center; min-width: var(--control);
+  height: var(--control); padding: 0 10px; border: 0; border-radius: 12px; background: none; color: var(--faint); cursor: pointer;
+  touch-action: manipulation; transition: background 150ms ease, color 150ms ease; }
+.bdel .ic { margin: 0; top: 0; }
+.bdel:active { background: rgba(var(--lift), .1); }
+.bdel.confirm { font-size: 14px; font-weight: 700; color: #fff; background: var(--down); }
+.bdel:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+.mine .add { margin-top: 12px; }
+.mine .add .ic, .btn .ic { top: 0; }
+.addform { margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(var(--lift), .09); }
+.addform[hidden], .mine .add[hidden] { display: none; }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.fields label, .fkarat { display: flex; flex-direction: column; gap: 5px; font-size: 13px; font-weight: 600; color: var(--soft); min-width: 0; }
+/* 16px or more, or iOS zooms the page into the field. */
+.fields input { font: inherit; font-size: 17px; font-weight: 600; color: var(--text); height: var(--control); width: 100%; min-width: 0;
+  padding: 0 12px; border-radius: 12px; border: 1px solid rgba(var(--lift), .14); background: rgba(var(--lift), .06); }
+.fields input[type="date"] { -webkit-appearance: none; appearance: none; }
+.fields input:focus { outline: 2px solid var(--gold); outline-offset: 0; border-color: transparent; }
+.fkarat .ranges { align-self: flex-start; }
+.pergram { min-height: 1.5em; margin: 10px 0 0; font-size: 14px; color: var(--soft); }
+.pergram .ic { top: .12em; color: var(--gold-ink); }
+.pergram .ago { margin-left: .6em; opacity: .75; }
+.problem { margin: 6px 0 0; font-size: 14px; font-weight: 600; color: var(--down); }
+.problem[hidden] { display: none; }
+.formbtns { display: flex; gap: 8px; margin-top: 12px; }
+.btn.primary { background: var(--gold); border-color: transparent; color: #1C1405; font-weight: 700; }
+.btn.primary:active { background: var(--gold); filter: brightness(.92); }
+.btn:disabled { opacity: .55; }
+
+/* Signed out: a lock in the bar, the way to your own gold. */
+.signin { display: inline-grid; place-items: center; width: var(--control); height: var(--control); border-radius: 12px; font-size: 18px;
+  border: 1px solid rgba(var(--lift), .13); background: rgba(var(--lift), .05); color: var(--soft); touch-action: manipulation; }
+.signin[hidden] { display: none; }
+.signin .ic { margin: 0; top: 0; }
+.signin:active { background: rgba(var(--lift), .12); }
+.signin:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
 /* ── where the numbers come from ── */
 .links { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 0; }
 .links a, .links button {
@@ -359,6 +430,9 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
 @media (hover: hover) and (pointer: fine) {
     .btn:hover, .links a:hover, .links button:hover { background: rgba(var(--lift), .11); border-color: rgba(var(--lift), .2); }
     .ranges button:hover:not([aria-pressed="true"]) { color: var(--text); background: rgba(var(--lift), .06); }
+    .signin:hover { background: rgba(var(--lift), .11); color: var(--text); }
+    .bdel:hover:not(.confirm) { background: rgba(var(--lift), .08); color: var(--text); }
+    .btn.primary:hover { background: var(--gold); filter: brightness(1.06); }
 }
 
 /* ── the official picture, over the page ── */
@@ -383,12 +457,13 @@ dialog img { display: block; max-width: 100%; max-height: calc(88vh - 70px); bor
     .layout {
         display: grid;
         grid-template-columns: minmax(340px, 400px) 1fr;
-        grid-template-areas: "hero chart" "links chart" ". chart";
-        grid-template-rows: auto auto 1fr;
+        grid-template-areas: "hero chart" "mine chart" "links chart" ". chart";
+        grid-template-rows: auto auto auto 1fr;
         gap: 0 40px;
         align-items: start;
     }
     .hero { grid-area: hero; padding-top: 18px; }
+    .mine { grid-area: mine; }
     .chartpanel { grid-area: chart; padding: 22px 24px 16px; margin-top: 18px; }
     .chartpanel .chart { height: 380px; }
     .links { grid-area: links; }

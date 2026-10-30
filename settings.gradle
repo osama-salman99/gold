@@ -1,5 +1,6 @@
 rootProject.name = 'gold'
 
-// The shared /version endpoint, vendored as a git submodule so this repo builds standalone in CI.
-// Gold is public, so unlike the rest of the fleet it does not take auth-core.
+// The fleet's login wall and the shared /version endpoint, each vendored as a git submodule so this repo
+// builds standalone in CI. Gold's prices stay public; the wall only covers your own purchases.
+include ':auth-core'
 include ':version-core'

@@ -26,6 +26,7 @@
 <div class="wrap">
   <header class="bar" id="topbar">
     <h1><span class="logo" aria-hidden="true"></span>Gold</h1>
+    <a class="signin" id="signin" href="/mine" hidden aria-label="Sign in to see your gold" title="Sign in to see your gold"></a>
   </header>
   <main id="page">
     <div class="layout">
@@ -50,6 +51,32 @@
           <button class="status" id="status" type="button" aria-describedby="statustip"></button>
           <span class="bubble" id="statustip" role="status" hidden></span>
         </div>
+      </section>
+
+      <section class="panel mine" id="mine" aria-labelledby="minetitle" hidden>
+        <h2 id="minetitle" class="sr">Your gold</h2>
+        <div id="minesum"></div>
+        <ul class="buys" id="buys"></ul>
+        <form class="addform" id="addform" hidden novalidate>
+          <div class="fields">
+            <label>Grams<input id="fgrams" type="text" inputmode="decimal" autocomplete="off" placeholder="10.000"></label>
+            <label>Paid in all, JD<input id="fpaid" type="text" inputmode="decimal" autocomplete="off" placeholder="820.000"></label>
+            <label>Bought on<input id="fdate" type="date"></label>
+            <div class="fkarat">
+              <span class="flabel" id="fkaratlabel">Karat</span>
+              <div class="ranges" id="fkarats" role="group" aria-labelledby="fkaratlabel">
+                <button type="button" data-k="k24">24K</button><button type="button" data-k="k21">21K</button><button type="button" data-k="k18">18K</button>
+              </div>
+            </div>
+          </div>
+          <p class="pergram" id="pergram" aria-live="polite"></p>
+          <p class="problem" id="problem" role="alert" hidden></p>
+          <div class="formbtns">
+            <button class="btn primary" type="submit" id="fsave">Save</button>
+            <button class="btn" type="button" id="fcancel">Cancel</button>
+          </div>
+        </form>
+        <button class="btn add" id="addbtn" type="button"></button>
       </section>
 
       <section class="panel chartpanel" aria-labelledby="charttitle">

@@ -28,7 +28,13 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     clock: '<circle cx="8" cy="8" r="6.2"/><path d="M8 4.6V8l2.4 1.6"/>',
     day: '<rect x="2.2" y="3.2" width="11.6" height="10.6" rx="2"/><path d="M2.2 6.8h11.6M5.4 1.8v2.8M10.6 1.8v2.8"/>',
     out: '<path d="M9.5 2.5h4v4M13.5 2.5l-6 6M12 9.5v3a1 1 0 0 1-1 1H3.5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3"/>',
-    warn: '<path d="M8 2.2l6.3 11.1H1.7z"/><path d="M8 6.6v3M8 11.5v.2"/>'
+    warn: '<path d="M8 2.2l6.3 11.1H1.7z"/><path d="M8 6.6v3M8 11.5v.2"/>',
+    scale: '<path d="M8 2.4v11.2M4.4 13.6h7.2M2.6 4.4h10.8"/><path d="M4.2 4.4L2 9.2a2.2 2.2 0 0 0 4.4 0zM11.8 4.4L9.6 9.2a2.2 2.2 0 0 0 4.4 0z"/>',
+    receipt: '<path d="M3.4 1.8h9.2v12.4l-2.3-1.4-2.3 1.4-2.3-1.4-2.3 1.4z"/><path d="M5.8 5.4h4.4M5.8 8.4h4.4"/>',
+    tag: '<path d="M2 2h5.6l6.4 6.4-5.6 5.6L2 7.6z"/><circle cx="5.2" cy="5.2" r="1"/>',
+    trash: '<path d="M2.6 4.2h10.8M6.2 4.2V2.6h3.6v1.6M4 4.2l.7 9.2h6.6l.7-9.2"/>',
+    lock: '<rect x="3" y="7" width="10" height="7" rx="1.6"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/>',
+    plus: '<path d="M8 3v10M3 8h10"/>'
   };
   function icon(name) {
     var s = document.createElement('span');
@@ -138,6 +144,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     renderChart();
     renderLinks();
     renderStatus(now);
+    renderMine();
   }
 
   function renderPicks() {
@@ -477,12 +484,274 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   window.addEventListener('resize', function () { var w = chartBox.clientWidth; if (w !== lastW) { lastW = w; renderChart(); } });
   $('photo').addEventListener('click', function (e) { if (e.target === this) { this.close(); } });
 
+  // ── your gold: what you bought, and what it would sell for at today's price ──
+  // Personal, so it lives behind the fleet's login: signed out, /api/purchases answers with a redirect to the
+  // login, and the page shows only a lock in the bar that signs you in.
+
+  var KARAT_LABEL = { k24: '24K', k21: '21K', k18: '18K' };
+  var mine = null;                  // your purchases, newest first; null until /api/purchases has answered
+  var csrf = null;
+  var adding = false;
+  var formKarat = 'k21';
+  var confirming = null;            // the purchase whose delete button asks to be tapped again
+  var confirmTimer = null;
+  var fmtBought = { format: function (iso) { var p = iso.split('-'); return +p[2] + ' ' + MONTHS[+p[1] - 1] + ' ' + p[0]; } };
+  function jd(v) { return v.toLocaleString('en-GB', { minimumFractionDigits: 3, maximumFractionDigits: 3 }); }
+
+  // Today's price for a karat: what the newest post says shops charge per gram (82.300 for 21K, say).
+  function priceOf(k) {
+    for (var i = all.length - 1; i >= 0; i--) {
+      var x = all[i][k] && all[i][k].sell;
+      if (typeof x === 'number') { return x; }
+    }
+    return null;
+  }
+
+  function loadMine() {
+    return fetch('/api/purchases', { cache: 'no-store', credentials: 'same-origin', redirect: 'manual' })
+      .then(function (r) {
+        if (r.type === 'opaqueredirect' || r.status === 0 || r.status === 302) { mine = false; renderMine(); return; }
+        if (!r.ok) { return; }
+        return r.json().then(function (answer) {
+          var first = mine === null;
+          mine = answer.purchases || [];
+          renderMine();
+          if (first && location.hash === '#mine') { $('mine').scrollIntoView({ block: 'start' }); }
+        });
+      })
+      .catch(function () { /* offline: keep what is shown */ });
+  }
+
+  function csrfToken(force) {
+    if (csrf && !force) { return Promise.resolve(csrf); }
+    return fetch('/api/csrf', { credentials: 'same-origin', redirect: 'manual' })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('Signed out? Reload the page.')); })
+      .then(function (token) { csrf = token; return token; });
+  }
+
+  // Every change answers with all your purchases; the panel redraws from them.
+  function send(method, path, body, retry) {
+    return csrfToken(retry).then(function (token) {
+      var headers = {};
+      headers[token.headerName] = token.token;
+      if (body !== undefined) { headers['Content-Type'] = 'application/json'; }
+      return fetch(path, { method: method, credentials: 'same-origin', redirect: 'manual', headers: headers,
+        body: body === undefined ? undefined : JSON.stringify(body) });
+    }).then(function (r) {
+      // The token lives in one copy of the server; after a deploy the other copy asks for a fresh one.
+      if (r.status === 403 && !retry) { return send(method, path, body, true); }
+      if (r.type === 'opaqueredirect' || r.status === 0) { throw new Error('Signed out. Reload the page to sign in again.'); }
+      if (!r.ok) {
+        return r.json().catch(function () { return {}; }).then(function (e) {
+          throw new Error(e.message || 'That did not save (' + r.status + ').');
+        });
+      }
+      return r.json();
+    }).then(function (answer) {
+      mine = answer.purchases || [];
+      renderMine();
+      return true;
+    });
+  }
+
+  function renderMine() {
+    var panel = $('mine'), signin = $('signin');
+    signin.hidden = mine !== false;
+    if (!signin.firstChild) { signin.appendChild(icon('lock')); }
+    panel.hidden = !mine;
+    if (!mine) { return; }
+
+    var sum = $('minesum');
+    sum.textContent = '';
+    var paid = 0, worth = 0, grams = 0, priced = true, karats = {};
+    mine.forEach(function (p) {
+      var price = priceOf(p.karat);
+      paid += p.paid;
+      grams += p.grams;
+      karats[p.karat] = true;
+      if (price === null) { priced = false; } else { worth += p.grams * price; }
+    });
+
+    if (!mine.length) {
+      var e = document.createElement('p'); e.className = 'mineempty';
+      e.appendChild(icon('scale'));
+      e.appendChild(document.createTextNode('Add the gold you bought to see what it sells for today.'));
+      sum.appendChild(e);
+    } else {
+      // What it would sell for now, big, with the gain or loss against what you paid beside it.
+      var top = document.createElement('div'); top.className = 'worth';
+      var big = document.createElement('p'); big.className = 'total';
+      big.textContent = priced ? jd(worth) : '–';
+      var u = document.createElement('span'); u.className = 'unit'; u.textContent = 'JD'; big.appendChild(u);
+      top.appendChild(big);
+      if (priced) { top.appendChild(gainChip(worth - paid, paid, 'Worth ' + jd(worth) + ' JD at today\'s price, paid ' + jd(paid))); }
+      sum.appendChild(top);
+
+      // Paid against worth as one bar: gold up to the smaller of the two, then the gain in green or the loss in red.
+      if (priced && paid > 0) {
+        var bar = document.createElement('div'); bar.className = 'pbar';
+        var full = Math.max(paid, worth);
+        var base = document.createElement('span'); base.className = 'pbase';
+        base.style.width = (Math.min(paid, worth) / full * 100) + '%';
+        var diff = document.createElement('span'); diff.className = 'pdiff ' + (worth >= paid ? 'gain' : 'loss');
+        diff.style.width = (Math.abs(worth - paid) / full * 100) + '%';
+        bar.appendChild(base); bar.appendChild(diff);
+        bar.title = worth >= paid ? 'Gold is what you paid, green what it has gained since'
+          : 'Gold is what it is worth now, red what it has lost since';
+        sum.appendChild(bar);
+      }
+
+      var chips = document.createElement('div'); chips.className = 'chips';
+      var ks = Object.keys(karats);
+      chips.appendChild(chip('scale', grams.toFixed(3).replace(/\.?0+$/, '') + ' g' + (ks.length === 1 ? ' ' + KARAT_LABEL[ks[0]] : ''),
+        'All the gold you bought'));
+      chips.appendChild(chip('receipt', jd(paid) + ' JD', 'What you paid in all'));
+      if (ks.length === 1 && grams > 0) {
+        var now = priceOf(ks[0]);
+        chips.appendChild(chip('tag', jd(paid / grams) + ' / g', 'What you paid per gram on average'
+          + (now === null ? '' : ', against ' + jd(now) + ' today')));
+      }
+      sum.appendChild(chips);
+    }
+
+    var list = $('buys');
+    list.textContent = '';
+    mine.forEach(function (p) {
+      var price = priceOf(p.karat);
+      var li = document.createElement('li'); li.className = 'buyrow';
+      var what = document.createElement('div'); what.className = 'bwhat';
+      var g = document.createElement('b'); g.textContent = p.grams.toFixed(3).replace(/\.?0+$/, '') + ' g';
+      var k = document.createElement('span'); k.className = 'kchip'; k.textContent = KARAT_LABEL[p.karat];
+      what.appendChild(g); what.appendChild(k);
+      var on = document.createElement('div'); on.className = 'bwhen';
+      iconText(on, 'day', fmtBought.format(p.boughtOn));
+      var cost = document.createElement('div'); cost.className = 'bpaid';
+      cost.textContent = jd(p.paid);
+      var cu = document.createElement('span'); cu.className = 'unit'; cu.textContent = 'JD'; cost.appendChild(cu);
+      cost.title = jd(p.paid / p.grams) + ' JD per gram';
+      var move = document.createElement('div'); move.className = 'bmove';
+      if (price !== null) {
+        var w = p.grams * price;
+        move.appendChild(gainChip(w - p.paid, p.paid, 'Worth ' + jd(w) + ' JD now at ' + jd(price) + ' per gram'));
+      }
+      var del = document.createElement('button'); del.type = 'button'; del.className = 'bdel';
+      del.setAttribute('aria-label', 'Delete this purchase');
+      if (confirming === p.id) { del.classList.add('confirm'); del.textContent = 'Delete'; } else { del.appendChild(icon('trash')); }
+      del.onclick = function () {
+        if (confirming !== p.id) {
+          confirming = p.id; clearTimeout(confirmTimer);
+          confirmTimer = setTimeout(function () { confirming = null; renderMine(); }, 3000);
+          renderMine();
+          return;
+        }
+        confirming = null; clearTimeout(confirmTimer);
+        del.disabled = true;
+        send('DELETE', '/api/purchases/' + p.id).catch(function (err) { showProblem(err.message); renderMine(); });
+      };
+      li.appendChild(what); li.appendChild(cost); li.appendChild(on); li.appendChild(move); li.appendChild(del);
+      list.appendChild(li);
+    });
+
+    var add = $('addbtn');
+    add.hidden = adding;
+    if (!add.firstChild) { add.appendChild(icon('plus')); add.appendChild(document.createTextNode('Add a purchase')); }
+    $('addform').hidden = !adding;
+    document.querySelectorAll('#fkarats button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.k === formKarat)); });
+  }
+
+  // A gain or a loss as a coloured pill: arrow, dinars, and the share of what was paid.
+  function gainChip(d, paid, title) {
+    var c = document.createElement('span');
+    var cls = Math.abs(d) < .0005 ? 'flat' : d > 0 ? 'up' : 'down';
+    c.className = 'gain ' + cls;
+    if (cls !== 'flat') {
+      var a = document.createElement('span'); a.className = 'arrow'; a.setAttribute('aria-hidden', 'true');
+      a.textContent = d > 0 ? '▲' : '▼';
+      c.appendChild(a);
+    }
+    c.appendChild(document.createTextNode(cls === 'flat' ? '±0' : (d > 0 ? '+' : '−') + jd(Math.abs(d))));
+    if (paid > 0 && cls !== 'flat') {
+      var pc = document.createElement('span'); pc.className = 'pct';
+      pc.textContent = (d > 0 ? '+' : '−') + Math.abs(d / paid * 100).toFixed(1) + '%';
+      c.appendChild(pc);
+    }
+    c.title = title;
+    return c;
+  }
+  function chip(name, text, title) {
+    var c = document.createElement('span'); c.className = 'chip';
+    iconText(c, name, text);
+    c.title = title;
+    return c;
+  }
+
+  // Numbers as typed on a phone: Arabic digits, a comma for the decimal point, or commas between thousands.
+  function number(text) {
+    var t = String(text).trim().replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x660); })
+      .replace(/٫/g, '.').replace(/\s/g, '');
+    if (t.indexOf('.') >= 0) { t = t.replace(/,/g, ''); }
+    else if (/^\d{1,3}(,\d{3})+$/.test(t)) { t = t.replace(/,/g, ''); }
+    else { t = t.replace(',', '.'); }
+    return /^\d+(\.\d+)?$/.test(t) ? parseFloat(t) : null;
+  }
+  function today() {
+    var o = {}; new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' })
+      .formatToParts(Date.now()).forEach(function (x) { o[x.type] = x.value; });
+    return o.year + '-' + o.month + '-' + o.day;
+  }
+  function showProblem(text) {
+    var el = $('problem');
+    el.textContent = text || '';
+    el.hidden = !text;
+  }
+  // What the two numbers come to per gram, so a slipped digit shows before it is saved.
+  function renderPerGram() {
+    var g = number($('fgrams').value), p = number($('fpaid').value), el = $('pergram');
+    el.textContent = '';
+    if (!g || !p) { return; }
+    iconText(el, 'tag', jd(p / g) + ' JD per gram');
+    var now = priceOf(formKarat);
+    if (now !== null) {
+      var t = document.createElement('span'); t.className = 'ago'; t.textContent = jd(now) + ' today'; el.appendChild(t);
+    }
+  }
+
+  $('addbtn').addEventListener('click', function () {
+    adding = true;
+    $('fgrams').value = ''; $('fpaid').value = '';
+    $('fdate').value = today(); $('fdate').max = today();
+    showProblem(null);
+    renderPerGram();
+    renderMine();
+    $('fgrams').focus();
+  });
+  $('fcancel').addEventListener('click', function () { adding = false; showProblem(null); renderMine(); });
+  $('fkarats').addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (b) { formKarat = b.dataset.k; renderPerGram(); renderMine(); }
+  });
+  $('fgrams').addEventListener('input', renderPerGram);
+  $('fpaid').addEventListener('input', renderPerGram);
+  $('addform').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var g = number($('fgrams').value), p = number($('fpaid').value);
+    if (!g) { showProblem('Enter how many grams you bought.'); $('fgrams').focus(); return; }
+    if (!p) { showProblem('Enter what you paid in dinars.'); $('fpaid').focus(); return; }
+    var save = $('fsave');
+    save.disabled = true;
+    send('POST', '/api/purchases', { boughtOn: $('fdate').value || null, karat: formKarat, grams: g, paid: p })
+      .then(function () { adding = false; showProblem(null); renderMine(); })
+      .catch(function (err) { showProblem(err.message); })
+      .then(function () { save.disabled = false; });
+  });
+
   // ── keeping it current ──
 
   // Every minute while the page is in view; at once on coming back to it (the phone's app switcher).
   setInterval(function () { if (!document.hidden) { load(); } }, REFRESH);
   // "31 min ago" moves on between fetches.
   setInterval(function () { if (!document.hidden && data) { var now = clock(); renderPosted(now); renderStatus(now); } }, 20e3);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) { load(); } });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { load(); loadMine(); } });
   load();
+  loadMine();
 })();

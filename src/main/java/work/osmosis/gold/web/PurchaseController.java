@@ -1,0 +1,112 @@
+package work.osmosis.gold.web;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.net.URI;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
+import work.osmosis.gold.domain.Purchase;
+import work.osmosis.gold.domain.PurchaseRepository;
+import work.osmosis.gold.source.Tracker;
+
+/**
+ * Your own purchases. Every path here is behind the login wall: only the prices are listed as public in
+ * application.yml, so a visitor without the fleet's login cookie is sent to the login instead.
+ */
+@RestController
+public class PurchaseController {
+
+    static final Set<String> KARATS = Set.of("k24", "k21", "k18");
+    // More than anyone keeps at home, so a slipped digit is refused rather than stored.
+    private static final BigDecimal MAX_GRAMS = new BigDecimal("100000");
+    private static final BigDecimal MAX_PAID = new BigDecimal("100000000");
+
+    private final PurchaseRepository repo;
+
+    public PurchaseController(PurchaseRepository repo) {
+        this.repo = repo;
+    }
+
+    /** What the page asks first: an answer means you are signed in, a redirect to the login that you are not. */
+    @GetMapping("/api/purchases")
+    public ResponseEntity<Map<String, Object>> list() {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(body());
+    }
+
+    public record NewPurchase(LocalDate boughtOn, String karat, BigDecimal grams, BigDecimal paid) {
+    }
+
+    @PostMapping("/api/purchases")
+    public ResponseEntity<Map<String, Object>> add(@RequestBody NewPurchase p) {
+        if (p.karat() == null || !KARATS.contains(p.karat())) {
+            throw bad("Choose 24K, 21K or 18K.");
+        }
+        if (p.grams() == null || p.grams().signum() <= 0 || p.grams().compareTo(MAX_GRAMS) > 0) {
+            throw bad("Enter how many grams you bought.");
+        }
+        if (p.paid() == null || p.paid().signum() <= 0 || p.paid().compareTo(MAX_PAID) > 0) {
+            throw bad("Enter what you paid in dinars.");
+        }
+        LocalDate today = LocalDate.now(Tracker.AMMAN);
+        LocalDate on = p.boughtOn() == null ? today : p.boughtOn();
+        if (on.isAfter(today)) {
+            throw bad("The day you bought it can't be in the future.");
+        }
+        repo.save(new Purchase(on, p.karat(), scale3(p.grams()), scale3(p.paid()), Instant.now()));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(body());
+    }
+
+    @DeleteMapping("/api/purchases/{id}")
+    public ResponseEntity<Map<String, Object>> delete(@PathVariable long id) {
+        repo.deleteById(id);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(body());
+    }
+
+    /** The token the page needs before it may change anything, as on the fleet's other pages. */
+    @GetMapping("/api/csrf")
+    public Map<String, String> csrf(CsrfToken token) {
+        return Map.of("headerName", token.getHeaderName(), "token", token.getToken());
+    }
+
+    /** The page's sign-in button: behind the wall, so the login sends you back here, and this back to the page. */
+    @GetMapping("/mine")
+    public ResponseEntity<Void> mine() {
+        return ResponseEntity.status(HttpStatus.FOUND).location(URI.create("/#mine")).build();
+    }
+
+    private Map<String, Object> body() {
+        List<Map<String, Object>> list = repo.findAllByOrderByBoughtOnDescAddedAtDesc().stream().map(p -> {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", p.getId());
+            m.put("boughtOn", p.getBoughtOn().toString());
+            m.put("karat", p.getKarat());
+            m.put("grams", p.getGrams());
+            m.put("paid", p.getPaid());
+            return m;
+        }).toList();
+        return Map.of("purchases", list);
+    }
+
+    private static BigDecimal scale3(BigDecimal v) {
+        return v.setScale(3, RoundingMode.HALF_UP);
+    }
+
+    private static ResponseStatusException bad(String message) {
+        return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
+    }
+}
