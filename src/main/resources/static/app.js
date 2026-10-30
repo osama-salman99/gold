@@ -762,10 +762,34 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     document.querySelectorAll('#tabs button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.t === t)); });
     $('page').scrollTop = 0;
     if (t === 'prices' && data) { render(); }   // the chart measures its width, which is nothing while hidden
+    var on = $('tabs').querySelector('button[aria-pressed="true"]');
+    pill.style.left = on.offsetLeft + 'px';
+    pill.style.width = on.offsetWidth + 'px';
   }
+  // A tap runs a view transition that slides the pill across and fades the page (see "Switching tabs" in
+  // app.css). The page is named only while one runs, and only the newest switch takes the name off again.
+  var switches = 0;
+  function switchTab(t) {
+    if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      var n = ++switches;
+      try {
+        $('page').style.viewTransitionName = 'tx-page';
+        document.startViewTransition(function () { showTab(t); }).finished.finally(function () {
+          if (n === switches) { $('page').style.viewTransitionName = ''; }
+        });
+        return;
+      } catch (e) { $('page').style.viewTransitionName = ''; }
+    }
+    showTab(t);
+  }
+  // The selected tab's pill is its own element behind the icons, so a switch can carry it from one to the other.
+  var pill = document.createElement('span');
+  pill.className = 'tabpill';
+  $('tabs').prepend(pill);
+  $('tabs').classList.add('pilled');
   // The tabs are icons: a rising arrow over bars for the prices, a treasure chest for your locket.
   document.querySelectorAll('#tabs button').forEach(function (b) { b.appendChild(icon(b.dataset.t === 'locket' ? 'chest' : 'trend')); });
-  $('tabs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && b.dataset.t !== tab) { showTab(b.dataset.t); } });
+  $('tabs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && b.dataset.t !== tab) { switchTab(b.dataset.t); } });
   showTab(tab);
 
   // ── keeping it current ──

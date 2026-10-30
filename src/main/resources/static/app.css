@@ -400,6 +400,34 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
 .tabs button { display: inline-grid; place-items: center; min-width: 48px; font-size: 20px; }
 .tabs .ic { margin: 0; top: 0; }
 
+/* Switching tabs, as in Health: one pill slides from tab to tab with a little spring and stretch, each icon
+   fades between its plain and selected colour, and the page fades across, the new one rising a touch into
+   place. The pill is its own element behind the icons (app.js), so the icons never move or squash. Only
+   these take part (the root has no name), so the top bar holds still. Browsers without view transitions,
+   and anyone who asks for less motion, just switch. */
+.tabs { position: relative; }
+.tabs button { position: relative; }
+.tabpill { position: absolute; top: 3px; bottom: 3px; left: 0; width: 0; border-radius: 9px; pointer-events: none;
+    background: var(--menu); box-shadow: 0 1px 3px var(--shadow); view-transition-name: tabpill; }
+.tabs.pilled button[aria-pressed="true"] { background: none; box-shadow: none; }
+.tabs button[data-t="prices"] { view-transition-name: tab-prices; }
+.tabs button[data-t="locket"] { view-transition-name: tab-locket; }
+:root { view-transition-name: none; }
+:root::view-transition { pointer-events: none; }
+::view-transition-group(tabpill) { animation-duration: .55s;
+    animation-timing-function: linear(0, 0.062, 0.204, 0.377, 0.548, 0.7, 0.822, 0.913, 0.976, 1.016, 1.037, 1.045, 1.045, 1.04, 1.032, 1.024, 1.017, 1.01, 1.006, 1.002, 1); }
+/* While it moves the pill is drawn fresh, not as a stretched picture of the old and new one. */
+::view-transition-old(tabpill), ::view-transition-new(tabpill) { animation: none; opacity: 0; }
+::view-transition-image-pair(tabpill) { border-radius: 9px; background: var(--menu); box-shadow: 0 1px 3px var(--shadow);
+    animation: tabpill-stretch .55s cubic-bezier(.3, 0, .3, 1); }
+@keyframes tabpill-stretch { 0%, 100% { scale: 1; } 35% { scale: 1.08 .88; } }
+::view-transition-group(tab-prices), ::view-transition-group(tab-locket) { animation-duration: .25s; }
+::view-transition-group(tx-page) { animation: none; }
+::view-transition-old(tx-page) { animation: tx-out .16s ease-in both; }
+::view-transition-new(tx-page) { animation: tx-in .36s cubic-bezier(.2, .8, .2, 1) .06s both; }
+@keyframes tx-out { to { opacity: 0; } }
+@keyframes tx-in { from { opacity: 0; transform: translateY(10px); } }
+
 /* Locket, signed out: one card that signs you in. */
 .locked { padding: 18px 16px 16px; }
 .lockedtext { margin: 0 0 14px; font-size: 16px; color: var(--soft); }
