@@ -40,5 +40,5 @@ renamed `posts.json.done`.
 
 ## Running
 
-Ports 8310 (app) and 8311 (health), both on 127.0.0.1 behind Caddy. Build with
+Ports 8310 (app) and 8311 (health), and 8315/8316 for the second copy a deploy starts, all on 127.0.0.1 behind Caddy. Build with
 `./gradlew clean build --parallel`; releases are built on the VPS runner and deployed by vps-health.
