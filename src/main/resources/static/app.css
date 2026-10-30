@@ -341,7 +341,6 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
 .gain { display: inline-flex; align-items: baseline; gap: 0; padding: 4px 10px; border-radius: 999px; font-size: 15px; font-weight: 700;
   background: color-mix(in srgb, currentColor 13%, transparent); white-space: nowrap; }
 .gain .pct { margin-left: .5em; font-weight: 500; opacity: .85; }
-.bmove .gain { font-size: 13px; padding: 2px 8px; }
 /* Paid against worth: gold up to the smaller, then the gain (green) or the loss (red, striped). */
 .pbar { display: flex; height: 10px; margin: 14px 0 12px; border-radius: 5px; overflow: hidden; background: rgba(var(--lift), .08); }
 .pbar .pbase { background: var(--metal); }
@@ -356,7 +355,7 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
 
 .buys { list-style: none; margin: 14px 0 0; padding: 0; }
 .buys:empty { display: none; }
-.buyrow { display: grid; grid-template-columns: 1fr auto auto; grid-template-areas: "what paid del" "when move del";
+.buyrow { display: grid; grid-template-columns: 1fr auto auto; grid-template-areas: "what paid del" "when move del" "held rate del";
   align-items: center; gap: 2px 12px; padding: 11px 0; border-top: 1px solid rgba(var(--lift), .09); }
 .bwhat { grid-area: what; display: flex; align-items: center; gap: 8px; }
 .bwhat b { font-size: 17px; font-weight: 800; }
@@ -366,6 +365,10 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
 .bpaid { grid-area: paid; text-align: right; font-size: 17px; font-weight: 700; }
 .bpaid .unit { font-size: 12px; color: var(--soft); }
 .bmove { grid-area: move; text-align: right; }
+.bheld { grid-area: held; font-size: 14px; color: var(--soft); }
+.brate { grid-area: rate; text-align: right; }
+.bmove .gain, .brate .gain { font-size: 13px; padding: 2px 8px; }
+.brate:empty, .bheld:empty { display: none; }
 .bdel { grid-area: del; font: inherit; font-size: 17px; display: inline-grid; place-items: center; min-width: var(--control);
   height: var(--control); padding: 0 10px; border: 0; border-radius: 12px; background: none; color: var(--faint); cursor: pointer;
   touch-action: manipulation; transition: background 150ms ease, color 150ms ease; }

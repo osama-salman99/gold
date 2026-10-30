@@ -655,7 +655,22 @@ document.addEventListener('touchstart', function () {}, { passive: true });
         del.disabled = true;
         send('DELETE', '/api/purchases/' + p.id).catch(function (err) { showProblem(err.message); renderMine(); });
       };
-      li.appendChild(what); li.appendChild(cost); li.appendChild(on); li.appendChild(move); li.appendChild(del);
+      // How long you've held it, and the gain or loss spread over those months. A month or more only:
+      // a few days' swing stretched to a monthly rate would read as far more than it is.
+      var days = daysHeld(p.boughtOn);
+      var held = document.createElement('div'); held.className = 'bheld';
+      iconText(held, 'clock', heldFor(days));
+      var rate = document.createElement('div'); rate.className = 'brate';
+      if (price !== null && days >= 30) {
+        var d = p.grams * price - p.paid, months = days / 30.4375;
+        var r = document.createElement('span'), cls = Math.abs(d / months) < .0005 ? 'flat' : d > 0 ? 'up' : 'down';
+        r.className = 'gain ' + cls;
+        r.textContent = (cls === 'flat' ? '±0' : (d > 0 ? '+' : '−') + jd(Math.abs(d / months))) + ' / mo';
+        r.title = (d >= 0 ? 'Gained ' : 'Lost ') + jd(Math.abs(d)) + ' JD over ' + months.toFixed(1) + ' months';
+        rate.appendChild(r);
+      }
+      li.appendChild(what); li.appendChild(cost); li.appendChild(on); li.appendChild(move);
+      li.appendChild(held); li.appendChild(rate); li.appendChild(del);
       list.appendChild(li);
     });
 
@@ -701,6 +716,19 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     else if (/^\d{1,3}(,\d{3})+$/.test(t)) { t = t.replace(/,/g, ''); }
     else { t = t.replace(',', '.'); }
     return /^\d+(\.\d+)?$/.test(t) ? parseFloat(t) : null;
+  }
+  function daysHeld(iso) {
+    var a = iso.split('-'), b = today().split('-');
+    return Math.max(0, Math.round((Date.UTC(+b[0], b[1] - 1, +b[2]) - Date.UTC(+a[0], a[1] - 1, +a[2])) / 864e5));
+  }
+  // 0 days → "Today", under a month in days, then months, then years and months.
+  function heldFor(days) {
+    if (days === 0) { return 'Today'; }
+    if (days < 31) { return days + (days === 1 ? ' day' : ' days'); }
+    var m = Math.floor(days / 30.4375), y = Math.floor(m / 12);
+    m -= y * 12;
+    var mo = m ? m + (m === 1 ? ' month' : ' months') : '';
+    return y ? y + (y === 1 ? ' year' : ' years') + (mo ? ' ' + mo : '') : mo;
   }
   function today() {
     var o = {}; new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' })
