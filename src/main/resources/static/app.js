@@ -135,7 +135,6 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var now = clock();
     renderPicks();
     renderHero(now);
-    renderOthers();
     renderChart();
     renderLinks();
     renderStatus(now);
@@ -205,39 +204,6 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     iconText(el, 'clock', when(latest.t, now));
     var a = document.createElement('span'); a.className = 'ago'; a.textContent = ago(latest.t, now); el.appendChild(a);
     el.title = 'Posted ' + when(latest.t, now) + ', Amman time';
-  }
-
-  function renderOthers() {
-    var box = $('others');
-    box.textContent = '';
-    var latest = posts[posts.length - 1];
-    ['k24', 'k21', 'k18'].filter(function (k) { return k !== karat; }).forEach(function (k) {
-      var price = function (p, s) { var x = p && p[k] && p[k][s || side]; return typeof x === 'number' ? x : null; };
-      var row = document.createElement('button'); row.type = 'button'; row.className = 'row';
-      row.setAttribute('aria-label', 'Show ' + NAMES[k]);
-      var name = document.createElement('span'); name.className = 'name'; name.textContent = k.slice(1) + 'K';
-      var sell = document.createElement('span'); sell.className = 'sell';
-      var buy = document.createElement('span'); buy.className = 'rbuy';
-      var move = document.createElement('span'); move.className = 'rmove';
-      var now = price(latest);
-      if (now !== null) {
-        sell.textContent = n3(now);
-        var u = document.createElement('span'); u.className = 'unit'; u.textContent = 'JD'; sell.appendChild(u);
-        var other = price(latest, OTHER[side]);
-        buy.textContent = other === null ? '' : WORD[OTHER[side]] + ' ' + n3(other);
-        var before = null;
-        for (var i = all.length - 1; i >= 0; i--) {
-          if (all[i].t < latest.t && price(all[i]) !== null) { before = all[i]; break; }
-        }
-        if (before) { delta(move, now - price(before)); }
-      } else {
-        sell.textContent = '–';
-        buy.textContent = '';
-      }
-      row.appendChild(name); row.appendChild(sell); row.appendChild(buy); row.appendChild(move);
-      row.onclick = function () { choose(k, side); };
-      box.appendChild(row);
-    });
   }
 
   function renderLinks() {
