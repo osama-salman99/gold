@@ -516,10 +516,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
         if (r.type === 'opaqueredirect' || r.status === 0 || r.status === 302) { mine = false; renderMine(); return; }
         if (!r.ok) { return; }
         return r.json().then(function (answer) {
-          var first = mine === null;
           mine = answer.purchases || [];
           renderMine();
-          if (first && location.hash === '#mine') { $('mine').scrollIntoView({ block: 'start' }); }
         });
       })
       .catch(function () { /* offline: keep what is shown */ });
@@ -558,9 +556,9 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   }
 
   function renderMine() {
-    var panel = $('mine'), signin = $('signin');
-    signin.hidden = mine !== false;
-    if (!signin.firstChild) { signin.appendChild(icon('lock')); }
+    var panel = $('mine'), locked = $('locked');
+    locked.hidden = mine !== false;
+    if (!locked.querySelector('.ic')) { $('lockedtext').prepend(icon('lock')); }
     panel.hidden = !mine;
     if (!mine) { return; }
 
@@ -747,6 +745,22 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       .catch(function (err) { showProblem(err.message); })
       .then(function () { save.disabled = false; });
   });
+
+  // ── tabs: Prices, and Locket, the gold you own ──
+  // The address says which (#locket), so the sign-in link returns straight to it; otherwise the last one used.
+  var tab = location.hash === '#locket' ? 'locket' : readPref('gold.tab', ['prices', 'locket'], 'prices');
+  function showTab(t) {
+    tab = t;
+    try { localStorage.setItem('gold.tab', t); } catch (e) { /* private mode */ }
+    history.replaceState(null, '', t === 'locket' ? '#locket' : location.pathname + location.search);
+    $('pricesview').hidden = t !== 'prices';
+    $('locketview').hidden = t !== 'locket';
+    document.querySelectorAll('#tabs button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.t === t)); });
+    $('page').scrollTop = 0;
+    if (t === 'prices' && data) { render(); }   // the chart measures its width, which is nothing while hidden
+  }
+  $('tabs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && b.dataset.t !== tab) { showTab(b.dataset.t); } });
+  showTab(tab);
 
   // ── keeping it current ──
 

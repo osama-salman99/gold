@@ -86,7 +86,7 @@ public class PurchaseController {
     /** The page's sign-in button: behind the wall, so the login sends you back here, and this back to the page. */
     @GetMapping("/mine")
     public ResponseEntity<Void> mine() {
-        return ResponseEntity.status(HttpStatus.FOUND).location(URI.create("/#mine")).build();
+        return ResponseEntity.status(HttpStatus.FOUND).location(URI.create("/#locket")).build();
     }
 
     private Map<String, Object> body() {

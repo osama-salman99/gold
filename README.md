@@ -8,11 +8,11 @@ shop pays you; the Syndicate's picture names them the other way round, from the 
 choice is kept on the device. The big number, its changes and the chart follow it; the other side shows beside
 it and in the chart's hover.
 
-## Your gold
+## Locket
 
-Signed in, a panel lists the gold you bought (grams, karat, what you paid in all, the day) and shows what it would
+A second tab, Locket, holds the gold you own. Signed in, it lists the gold you bought (grams, karat, what you paid in all, the day) and shows what it would
 sell for now: grams × the newest sell price for that karat (what a shop pays you per gram, 78.500 for 21K, say),
-against what you paid. Signed out, a lock in the top bar leads to the login (`/mine`, which returns to `/#mine`).
+against what you paid. Signed out, it shows only a card that leads to the login (`/mine`, which returns to `/#locket`).
 
 Only the page, its icons, `/api/prices` and `/api/image/**` are public (`osmosis.auth.public-paths`); the
 login wall from `auth-core` covers everything else, purchases included.

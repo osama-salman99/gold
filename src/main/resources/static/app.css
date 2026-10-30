@@ -333,7 +333,7 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
 .tip[hidden] { display: none; }
 .empty { display: grid; place-items: center; height: 100%; color: var(--soft); font-size: 14px; text-align: center; }
 
-/* ── your gold ── only when signed in: what it would sell for now, against what you paid. */
+/* ── Locket ── the gold you own, only when signed in: what it would sell for now, against what you paid. */
 .mine { padding: 16px 16px 14px; }
 .worth { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
 .worth .total { margin: 0; font-size: 34px; font-weight: 800; letter-spacing: -.035em; line-height: 1.1; }
@@ -396,13 +396,13 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
 .btn.primary:active { background: var(--gold); filter: brightness(.92); }
 .btn:disabled { opacity: .55; }
 
-/* Signed out: a lock in the bar, the way to your own gold. */
-.signin { display: inline-grid; place-items: center; width: var(--control); height: var(--control); border-radius: 12px; font-size: 18px;
-  border: 1px solid rgba(var(--lift), .13); background: rgba(var(--lift), .05); color: var(--soft); touch-action: manipulation; }
-.signin[hidden] { display: none; }
-.signin .ic { margin: 0; top: 0; }
-.signin:active { background: rgba(var(--lift), .12); }
-.signin:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+/* Locket, signed out: one card that signs you in. */
+.locked { padding: 18px 16px 16px; }
+.lockedtext { margin: 0 0 14px; font-size: 16px; color: var(--soft); }
+.lockedtext .ic { top: .1em; margin-right: .45em; color: var(--gold-ink); }
+.locked .btn.primary { display: inline-flex; align-items: center; text-decoration: none; }
+.locketview[hidden], .layout[hidden] { display: none; }
+.locketview { padding-top: 8px; }
 
 /* ── where the numbers come from ── */
 .links { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 0; }
@@ -430,7 +430,6 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
 @media (hover: hover) and (pointer: fine) {
     .btn:hover, .links a:hover, .links button:hover { background: rgba(var(--lift), .11); border-color: rgba(var(--lift), .2); }
     .ranges button:hover:not([aria-pressed="true"]) { color: var(--text); background: rgba(var(--lift), .06); }
-    .signin:hover { background: rgba(var(--lift), .11); color: var(--text); }
     .bdel:hover:not(.confirm) { background: rgba(var(--lift), .08); color: var(--text); }
     .btn.primary:hover { background: var(--gold); filter: brightness(1.06); }
 }
@@ -457,13 +456,13 @@ dialog img { display: block; max-width: 100%; max-height: calc(88vh - 70px); bor
     .layout {
         display: grid;
         grid-template-columns: minmax(340px, 400px) 1fr;
-        grid-template-areas: "hero chart" "mine chart" "links chart" ". chart";
-        grid-template-rows: auto auto auto 1fr;
+        grid-template-areas: "hero chart" "links chart" ". chart";
+        grid-template-rows: auto auto 1fr;
         gap: 0 40px;
         align-items: start;
     }
     .hero { grid-area: hero; padding-top: 18px; }
-    .mine { grid-area: mine; }
+    .locketview { max-width: 640px; padding-top: 18px; }
     .chartpanel { grid-area: chart; padding: 22px 24px 16px; margin-top: 18px; }
     .chartpanel .chart { height: 380px; }
     .links { grid-area: links; }

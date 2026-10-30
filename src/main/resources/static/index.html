@@ -26,10 +26,12 @@
 <div class="wrap">
   <header class="bar" id="topbar">
     <h1><span class="logo" aria-hidden="true"></span>Gold</h1>
-    <a class="signin" id="signin" href="/mine" hidden aria-label="Sign in to see your gold" title="Sign in to see your gold"></a>
+    <div class="ranges tabs" id="tabs" role="group" aria-label="View">
+      <button type="button" data-t="prices">Prices</button><button type="button" data-t="locket">Locket</button>
+    </div>
   </header>
   <main id="page">
-    <div class="layout">
+    <div class="layout" id="pricesview">
       <section class="hero" id="hero" aria-labelledby="herolabel">
         <div class="pick">
           <div class="ranges" id="karats" role="group" aria-label="Karat">
@@ -53,8 +55,29 @@
         </div>
       </section>
 
+      <section class="panel chartpanel" aria-labelledby="charttitle">
+        <div class="charthead">
+          <h2 id="charttitle" class="sr">21 karat over time</h2>
+          <p class="chartsum" id="chartsum"></p>
+          <div class="ranges" id="ranges" role="group" aria-label="Time range">
+            <button type="button" data-r="7">1W</button><button type="button" data-r="30">1M</button><button type="button" data-r="90">3M</button><button type="button" data-r="0">All</button>
+          </div>
+        </div>
+        <div class="chart" id="chart"></div>
+      </section>
+
+      <nav class="links" id="links" aria-label="Source"></nav>
+    </div>
+
+    <!-- The gold you own. Personal, so behind the login: signed out, only a card that signs you in. -->
+    <div class="locketview" id="locketview" hidden>
+      <section class="panel locked" id="locked" hidden>
+        <p class="lockedtext" id="lockedtext">Sign in to open your locket.</p>
+        <a class="btn primary" href="/mine">Sign in</a>
+      </section>
+
       <section class="panel mine" id="mine" aria-labelledby="minetitle" hidden>
-        <h2 id="minetitle" class="sr">Your gold</h2>
+        <h2 id="minetitle" class="sr">Your locket</h2>
         <div id="minesum"></div>
         <ul class="buys" id="buys"></ul>
         <form class="addform" id="addform" hidden novalidate>
@@ -78,19 +101,6 @@
         </form>
         <button class="btn add" id="addbtn" type="button"></button>
       </section>
-
-      <section class="panel chartpanel" aria-labelledby="charttitle">
-        <div class="charthead">
-          <h2 id="charttitle" class="sr">21 karat over time</h2>
-          <p class="chartsum" id="chartsum"></p>
-          <div class="ranges" id="ranges" role="group" aria-label="Time range">
-            <button type="button" data-r="7">1W</button><button type="button" data-r="30">1M</button><button type="button" data-r="90">3M</button><button type="button" data-r="0">All</button>
-          </div>
-        </div>
-        <div class="chart" id="chart"></div>
-      </section>
-
-      <nav class="links" id="links" aria-label="Source"></nav>
     </div>
   </main>
 </div>
