@@ -88,8 +88,10 @@ public class PriceController {
         return m;
     }
 
-    private static Map<String, BigDecimal> pair(BigDecimal sell, BigDecimal buy) {
-        return sell == null || buy == null ? null : Map.of("sell", sell, "buy", buy);
+    // The picture (and the database) name prices from the shop's side; the API names them from yours: "buy" is what
+    // you pay a shop per gram (the shop's sell price, 82.300 for 21K, say), "sell" what a shop pays you for it.
+    private static Map<String, BigDecimal> pair(BigDecimal shopSells, BigDecimal shopBuys) {
+        return shopSells == null || shopBuys == null ? null : Map.of("buy", shopSells, "sell", shopBuys);
     }
 
     private static String amman(Instant i) {

@@ -3,15 +3,15 @@
 https://gold.example.test — the official Jordanian gold prices at a glance. The prices are public; your own
 purchases sit behind the fleet's login.
 
-The page follows one karat (24K, 21K or 18K, 21K at first) and one side (sell, what shops charge, or buy, what
-shops pay); two switches above the price choose them. The
+The page follows one karat (24K, 21K or 18K, 21K at first) and one side (buy, what you pay a shop, or sell, what a
+shop pays you; the Syndicate's picture names them the other way round, from the shop's side); two switches above the price choose them. The
 choice is kept on the device. The big number, its changes and the chart follow it; the other side shows beside
 it and in the chart's hover.
 
 ## Your gold
 
 Signed in, a panel lists the gold you bought (grams, karat, what you paid in all, the day) and shows what it would
-sell for now: grams × the newest sell price for that karat (what shops charge per gram, 82.300 for 21K, say),
+sell for now: grams × the newest sell price for that karat (what a shop pays you per gram, 78.500 for 21K, say),
 against what you paid. Signed out, a lock in the top bar leads to the login (`/mine`, which returns to `/#mine`).
 
 Only the page, its icons, `/api/prices` and `/api/image/**` are public (`osmosis.auth.public-paths`); the
@@ -45,7 +45,7 @@ renamed `posts.json.done`.
 
 - `GET /api/prices` — `{now, lastCheck, status, latest, history}`; `status` is `checking-failed` after 30
   minutes without a successful check. Each post: `{id, postedAt, stampedAt, url, image, k24, k21, k18}` with
-  `{sell, buy}` in dinars per gram.
+  `{buy, sell}` in dinars per gram, from your side: `buy` is what you pay a shop, `sell` what a shop pays you.
 - `GET /api/image/{id}` — the Syndicate's picture for a post.
 - Behind the login: `GET /api/purchases` → `{purchases:[{id, boughtOn, karat, grams, paid}]}`, newest first;
   `POST /api/purchases` with `{boughtOn?, karat, grams, paid}` (`karat` is `k24`, `k21` or `k18`, `paid` the

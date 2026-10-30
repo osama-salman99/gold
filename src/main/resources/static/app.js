@@ -16,7 +16,9 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   var all = [];                     // every post, oldest first, each with .t (ms)
   var posts = [];                   // the posts with a price for the chosen karat and side
   var karat = readPref('gold.karat', ['k24', 'k21', 'k18'], 'k21');
-  var side = readPref('gold.side', ['sell', 'buy'], 'sell');
+  // Prices from your side: buy is what you pay a shop, sell what a shop pays you. (A new key: until v22 the stored
+  // choice named the shop's side, so reading it would quietly show the other price.)
+  var side = readPref('gold.price', ['buy', 'sell'], 'buy');
   var shownId = null;               // the post the price shows, to light it up when a new one arrives
   var fetchedAt = null;
   var offline = false;              // the last fetch failed: what's shown is as of fetchedAt
@@ -150,7 +152,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   function renderPicks() {
     document.querySelectorAll('#karats button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.k === karat)); });
     document.querySelectorAll('#sides button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.s === side)); });
-    $('herolabel').textContent = NAMES[karat] + (side === 'sell' ? ', what shops charge per gram' : ', what shops pay per gram');
+    $('herolabel').textContent = NAMES[karat] + (side === 'buy' ? ', what you pay per gram' : ', what shops pay you per gram');
     $('charttitle').textContent = NAMES[karat] + ' over time';
     $('otherside').textContent = WORD[OTHER[side]];
   }
@@ -465,7 +467,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   }
   function choose(k, s) {
     karat = k; side = s;
-    try { localStorage.setItem('gold.karat', k); localStorage.setItem('gold.side', s); } catch (e) { /* private mode */ }
+    try { localStorage.setItem('gold.karat', k); localStorage.setItem('gold.price', s); } catch (e) { /* private mode */ }
     posts = all.filter(function (p) { return val(p) !== null; });
     // A new choice is not a new price: don't flash it as one.
     shownId = null;
@@ -498,10 +500,11 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   var fmtBought = { format: function (iso) { var p = iso.split('-'); return +p[2] + ' ' + MONTHS[+p[1] - 1] + ' ' + p[0]; } };
   function jd(v) { return v.toLocaleString('en-GB', { minimumFractionDigits: 3, maximumFractionDigits: 3 }); }
 
-  // Today's price for a karat: what the newest post says shops charge per gram (82.300 for 21K, say).
-  function priceOf(k) {
+  // What a karat sells for today: what the newest post says shops pay you per gram (78.500 for 21K, say).
+  // With 'buy', what you would pay for it today instead, to set beside what you did pay.
+  function priceOf(k, s) {
     for (var i = all.length - 1; i >= 0; i--) {
-      var x = all[i][k] && all[i][k].sell;
+      var x = all[i][k] && all[i][k][s || 'sell'];
       if (typeof x === 'number') { return x; }
     }
     return null;
@@ -607,9 +610,9 @@ document.addEventListener('touchstart', function () {}, { passive: true });
         'All the gold you bought'));
       chips.appendChild(chip('receipt', jd(paid) + ' JD', 'What you paid in all'));
       if (ks.length === 1 && grams > 0) {
-        var now = priceOf(ks[0]);
+        var now = priceOf(ks[0], 'buy');
         chips.appendChild(chip('tag', jd(paid / grams) + ' / g', 'What you paid per gram on average'
-          + (now === null ? '' : ', against ' + jd(now) + ' today')));
+          + (now === null ? '' : ', against ' + jd(now) + ' to buy today')));
       }
       sum.appendChild(chips);
     }
@@ -710,9 +713,9 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     el.textContent = '';
     if (!g || !p) { return; }
     iconText(el, 'tag', jd(p / g) + ' JD per gram');
-    var now = priceOf(formKarat);
+    var now = priceOf(formKarat, 'buy');
     if (now !== null) {
-      var t = document.createElement('span'); t.className = 'ago'; t.textContent = jd(now) + ' today'; el.appendChild(t);
+      var t = document.createElement('span'); t.className = 'ago'; t.textContent = jd(now) + ' to buy today'; el.appendChild(t);
     }
   }
 
