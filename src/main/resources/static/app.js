@@ -793,6 +793,40 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   $('tabs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && b.dataset.t !== tab) { switchTab(b.dataset.t); } });
   showTab(tab);
 
+  // Swiping the page left or right moves to the other tab, as in Health. Only a clear sideways flick counts:
+  // 60px, mostly sideways, within 600ms. Left alone: swipes that start on the tabs, in a form field, in
+  // anything that scrolls sideways, on anything marked data-noswipe (the chart, which a sideways drag reads),
+  // or within 24px of the screen edge, where the browser's own back/forward swipe lives.
+  var order = ['prices', 'locket'], swipe = null;
+  function scrollsSideways(el) {
+    for (; el && el !== document.body; el = el.parentElement) {
+      var ox = getComputedStyle(el).overflowX;
+      if ((ox === 'auto' || ox === 'scroll') && el.scrollWidth > el.clientWidth + 1) { return true; }
+    }
+    return false;
+  }
+  document.addEventListener('touchstart', function (e) {
+    swipe = null;
+    if (e.touches.length !== 1) { return; }
+    var t = e.touches[0];
+    if (t.clientX < 24 || t.clientX > window.innerWidth - 24) { return; }
+    if (e.target.closest('#tabs, input, textarea, select, [contenteditable], [data-noswipe]')) { return; }
+    if (scrollsSideways(e.target)) { return; }
+    swipe = { x: t.clientX, y: t.clientY, at: Date.now() };
+  }, { passive: true });
+  document.addEventListener('touchcancel', function () { swipe = null; }, { passive: true });
+  document.addEventListener('touchend', function (e) {
+    var s = swipe;
+    swipe = null;
+    if (!s || e.touches.length) { return; }
+    var t = e.changedTouches[0], dx = t.clientX - s.x, dy = t.clientY - s.y;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < 2 * Math.abs(dy) || Date.now() - s.at > 600) { return; }
+    var sel = window.getSelection && window.getSelection();
+    if (sel && !sel.isCollapsed) { return; }   // selecting text, not swiping
+    var next = order[order.indexOf(tab) + (dx < 0 ? 1 : -1)];
+    if (next) { switchTab(next); }
+  }, { passive: true });
+
   // ── keeping it current ──
 
   // Every minute while the page is in view; at once on coming back to it (the phone's app switcher).

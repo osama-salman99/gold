@@ -10,7 +10,7 @@ it and in the chart's hover.
 
 ## Locket
 
-A second tab, Locket (the treasure chest in the top bar; the rising arrow is Prices), holds the gold you own. Signed in, it lists the gold you bought (grams, karat, what you paid in all, the day) and shows what it would
+A second tab, Locket (the treasure chest in the top bar; the rising arrow is Prices), holds the gold you own Swiping the page sideways moves between the two. Signed in, it lists the gold you bought (grams, karat, what you paid in all, the day) and shows what it would
 sell for now: grams × the newest sell price for that karat (what a shop pays you per gram, 78.500 for 21K, say),
 against what you paid. Signed out, it shows only a card that leads to the login (`/mine`, which returns to `/#locket`).
 
