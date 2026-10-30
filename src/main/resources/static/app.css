@@ -396,6 +396,10 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
 .btn.primary:active { background: var(--gold); filter: brightness(.92); }
 .btn:disabled { opacity: .55; }
 
+/* The two tabs, as icons. */
+.tabs button { display: inline-grid; place-items: center; min-width: 48px; font-size: 20px; }
+.tabs .ic { margin: 0; top: 0; }
+
 /* Locket, signed out: one card that signs you in. */
 .locked { padding: 18px 16px 16px; }
 .lockedtext { margin: 0 0 14px; font-size: 16px; color: var(--soft); }
