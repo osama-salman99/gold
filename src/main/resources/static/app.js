@@ -663,6 +663,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     add.hidden = adding;
     if (!add.firstChild) { add.appendChild(icon('plus')); }
     $('addform').hidden = !adding;
+    if (adding) { renderPaidHint(); }   // new prices change the hint too
     document.querySelectorAll('#fkarats button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.k === formKarat)); });
   }
 
@@ -711,8 +712,14 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     el.textContent = text || '';
     el.hidden = !text;
   }
+  // The paid box's hint is what the grams typed (10 until then) would cost at today's buy price for the karat.
+  function renderPaidHint() {
+    var g = number($('fgrams').value) || 10, now = priceOf(formKarat, 'buy');
+    $('fpaid').placeholder = now === null ? 'JD' : jd(g * now) + ' JD';
+  }
   // What the two numbers come to per gram, so a slipped digit shows before it is saved.
   function renderPerGram() {
+    renderPaidHint();
     var g = number($('fgrams').value), p = number($('fpaid').value), el = $('pergram');
     el.textContent = '';
     if (!g || !p) { return; }
