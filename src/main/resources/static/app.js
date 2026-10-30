@@ -37,7 +37,10 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     trash: '<path d="M2.6 4.2h10.8M6.2 4.2V2.6h3.6v1.6M4 4.2l.7 9.2h6.6l.7-9.2"/>',
     lock: '<rect x="3" y="7" width="10" height="7" rx="1.6"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/>',
     plus: '<path d="M8 3v10M3 8h10"/>',
-    chart: '<path d="M2.4 2.4v11.2h11.2"/><path d="M5 10.4l2.6-3.2 2.4 2 3.6-4.6"/>',
+    candles: '<path d="M3 6.8v7M8 4v8.4M13 1.8v7.4"/>'
+      + '<rect x="1.3" y="8.4" width="3.4" height="3.8" rx=".7" fill="currentColor" stroke="none"/>'
+      + '<rect x="6.3" y="5.6" width="3.4" height="4.8" rx=".7" fill="currentColor" stroke="none"/>'
+      + '<rect x="11.3" y="3.2" width="3.4" height="4.4" rx=".7" fill="currentColor" stroke="none"/>',
     chest: '<path d="M2.2 7.4V6.2a3.4 3.4 0 0 1 3.4-3.4h4.8a3.4 3.4 0 0 1 3.4 3.4v1.2"/>'
       + '<path d="M2.2 7.4h11.6v5.2a1.2 1.2 0 0 1-1.2 1.2H3.4a1.2 1.2 0 0 1-1.2-1.2z"/>'
       + '<rect x="6.7" y="6.1" width="2.6" height="3.6" rx=".8" fill="currentColor" stroke="none"/>'
@@ -763,8 +766,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     $('page').scrollTop = 0;
     if (t === 'prices' && data) { render(); }   // the chart measures its width, which is nothing while hidden
   }
-  // The tabs are icons: a rising chart for the prices, a treasure chest for your locket.
-  document.querySelectorAll('#tabs button').forEach(function (b) { b.appendChild(icon(b.dataset.t === 'locket' ? 'chest' : 'chart')); });
+  // The tabs are icons: three rising candles for the prices, a treasure chest for your locket.
+  document.querySelectorAll('#tabs button').forEach(function (b) { b.appendChild(icon(b.dataset.t === 'locket' ? 'chest' : 'candles')); });
   $('tabs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && b.dataset.t !== tab) { showTab(b.dataset.t); } });
   showTab(tab);
 
