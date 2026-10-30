@@ -37,6 +37,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     trash: '<path d="M2.6 4.2h10.8M6.2 4.2V2.6h3.6v1.6M4 4.2l.7 9.2h6.6l.7-9.2"/>',
     lock: '<rect x="3" y="7" width="10" height="7" rx="1.6"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/>',
     plus: '<path d="M8 3v10M3 8h10"/>',
+    gem: '<path d="M4.6 2.6h6.8L14 6l-6 7.4L2 6z"/><path d="M2 6h12M6.4 2.6L5.6 6 8 13.4 10.4 6l-.8-3.4"/>',
     trend: '<g stroke-width="1"><path d="M1.6 9.4l3.2-3.2 3.2 3.2 5.6-5.6"/><path d="M10.8 3.4h3.2v3.2"/>'
       + '<path d="M3 11.6v2.6M6.4 11.4v2.8M9.8 11v3.2M13.2 8v6.2"/></g>',
     chest: '<path d="M2.2 7.4V6.2a3.4 3.4 0 0 1 3.4-3.4h4.8a3.4 3.4 0 0 1 3.4 3.4v1.2"/>'
@@ -660,7 +661,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
     var add = $('addbtn');
     add.hidden = adding;
-    if (!add.firstChild) { add.appendChild(icon('plus')); add.appendChild(document.createTextNode('Add a purchase')); }
+    if (!add.firstChild) { add.appendChild(icon('plus')); }
     $('addform').hidden = !adding;
     document.querySelectorAll('#fkarats button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.k === formKarat)); });
   }
@@ -722,6 +723,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     }
   }
 
+  // The form's fields are labelled by icons; the words stay for screen readers and as the hover line.
+  document.querySelectorAll('.addform .fic').forEach(function (f) { f.appendChild(icon(f.dataset.ic)); });
   $('addbtn').addEventListener('click', function () {
     adding = true;
     $('fgrams').value = ''; $('fpaid').value = '';

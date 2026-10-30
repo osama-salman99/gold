@@ -374,18 +374,26 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
 .bdel.confirm { font-size: 14px; font-weight: 700; color: #fff; background: var(--down); }
 .bdel:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
-.mine .add { margin-top: 12px; }
+.mine .add { margin-top: 12px; justify-content: center; min-width: 48px; height: var(--control); padding: 0; font-size: 20px; }
+.mine .add .ic { margin: 0; }
 .mine .add .ic, .btn .ic { top: 0; }
 .addform { margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(var(--lift), .09); }
 .addform[hidden], .mine .add[hidden] { display: none; }
 .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.fields label, .fkarat { display: flex; flex-direction: column; gap: 5px; font-size: 13px; font-weight: 600; color: var(--soft); min-width: 0; }
+/* Each field is labelled by an icon: inside the box for the inputs, beside the pills for the karat. */
+.ffield { position: relative; min-width: 0; }
+.fic { color: var(--soft); font-size: 18px; line-height: 0; }
+.fic .ic { margin: 0; top: 0; }
+.ffield .fic { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+.fkarat { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ffield:has(#fdate), .fkarat { grid-column: 1 / -1; }   /* full rows: a date and three pills don't fit in half */
+.fkarat .fic { padding-left: 11px; }
 /* 16px or more, or iOS zooms the page into the field. */
 .fields input { font: inherit; font-size: 17px; font-weight: 600; color: var(--text); height: var(--control); width: 100%; min-width: 0;
   padding: 0 12px; border-radius: 12px; border: 1px solid rgba(var(--lift), .14); background: rgba(var(--lift), .06); }
 .fields input[type="date"] { -webkit-appearance: none; appearance: none; }
+.ffield input { padding-left: 38px; }
 .fields input:focus { outline: 2px solid var(--gold); outline-offset: 0; border-color: transparent; }
-.fkarat .ranges { align-self: flex-start; }
 .pergram { min-height: 1.5em; margin: 10px 0 0; font-size: 14px; color: var(--soft); }
 .pergram .ic { top: .12em; color: var(--gold-ink); }
 .pergram .ago { margin-left: .6em; opacity: .75; }

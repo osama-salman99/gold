@@ -82,11 +82,11 @@
         <ul class="buys" id="buys"></ul>
         <form class="addform" id="addform" hidden novalidate>
           <div class="fields">
-            <label>Grams<input id="fgrams" type="text" inputmode="decimal" autocomplete="off" placeholder="10.000"></label>
-            <label>Paid in all, JD<input id="fpaid" type="text" inputmode="decimal" autocomplete="off" placeholder="820.000"></label>
-            <label>Bought on<input id="fdate" type="date"></label>
-            <div class="fkarat">
-              <span class="flabel" id="fkaratlabel">Karat</span>
+            <label class="ffield" title="Grams"><span class="sr">Grams</span><span class="fic" data-ic="scale"></span><input id="fgrams" type="text" inputmode="decimal" autocomplete="off" placeholder="10.000 g"></label>
+            <label class="ffield" title="Paid in all, JD"><span class="sr">Paid in all, JD</span><span class="fic" data-ic="receipt"></span><input id="fpaid" type="text" inputmode="decimal" autocomplete="off" placeholder="820.000 JD"></label>
+            <label class="ffield" title="Bought on"><span class="sr">Bought on</span><span class="fic" data-ic="day"></span><input id="fdate" type="date"></label>
+            <div class="fkarat" title="Karat">
+              <span class="sr" id="fkaratlabel">Karat</span><span class="fic" data-ic="gem"></span>
               <div class="ranges" id="fkarats" role="group" aria-labelledby="fkaratlabel">
                 <button type="button" data-k="k24">24K</button><button type="button" data-k="k21">21K</button><button type="button" data-k="k18">18K</button>
               </div>
@@ -99,7 +99,7 @@
             <button class="btn" type="button" id="fcancel">Cancel</button>
           </div>
         </form>
-        <button class="btn add" id="addbtn" type="button"></button>
+        <button class="btn add" id="addbtn" type="button" aria-label="Add a purchase" title="Add a purchase"></button>
       </section>
     </div>
   </main>
