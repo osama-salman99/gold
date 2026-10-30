@@ -386,7 +386,7 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
 .fic .ic { margin: 0; top: 0; }
 .ffield .fic { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); pointer-events: none; }
 /* The karat looks like the other three fields: the same box, the gem inside, the three choices filling the rest. */
-.fkarat { position: relative; display: flex; align-items: center; min-width: 0; height: var(--control); padding: 3px 3px 3px 38px;
+.fkarat { position: relative; display: flex; align-items: center; min-width: 0; height: var(--control); padding: 3px 3px 3px 31px;
   border-radius: 12px; border: 1px solid rgba(var(--lift), .14); background: rgba(var(--lift), .06); }
 .fkarat .fic { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); }
 .fkarat .ranges { flex: 1; min-width: 0; height: 100%; padding: 0; background: none; border: 0; box-shadow: none; }
