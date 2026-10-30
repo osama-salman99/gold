@@ -37,7 +37,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     trash: '<path d="M2.6 4.2h10.8M6.2 4.2V2.6h3.6v1.6M4 4.2l.7 9.2h6.6l.7-9.2"/>',
     lock: '<rect x="3" y="7" width="10" height="7" rx="1.6"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/>',
     plus: '<path d="M8 3v10M3 8h10"/>',
-    trend: '<path d="M1.6 9.4l3.2-3.2 3.2 3.2 5.6-5.6"/><path d="M10.4 3.4h3.6V7"/><path d="M3 11.2v3M6.4 11v3.2M9.8 10.8v3.4M13.2 7.6v6.6"/>',
+    trend: '<g stroke-width="1"><path d="M1.6 9.4l3.2-3.2 3.2 3.2 5.6-5.6"/><path d="M10.8 3.4h3.2v3.2"/>'
+      + '<path d="M3 11.6v2.6M6.4 11.4v2.8M9.8 11v3.2M13.2 8v6.2"/></g>',
     chest: '<path d="M2.2 7.4V6.2a3.4 3.4 0 0 1 3.4-3.4h4.8a3.4 3.4 0 0 1 3.4 3.4v1.2"/>'
       + '<path d="M2.2 7.4h11.6v5.2a1.2 1.2 0 0 1-1.2 1.2H3.4a1.2 1.2 0 0 1-1.2-1.2z"/>'
       + '<rect x="6.7" y="6.1" width="2.6" height="3.6" rx=".8" fill="currentColor" stroke="none"/>'
