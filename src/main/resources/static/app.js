@@ -37,10 +37,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     trash: '<path d="M2.6 4.2h10.8M6.2 4.2V2.6h3.6v1.6M4 4.2l.7 9.2h6.6l.7-9.2"/>',
     lock: '<rect x="3" y="7" width="10" height="7" rx="1.6"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/>',
     plus: '<path d="M8 3v10M3 8h10"/>',
-    candles: '<path d="M2.6 8V14.2" stroke-width="1.2"/><rect x="1.5" y="9.6" width="2.2" height="3.0" rx=".5" fill="currentColor" stroke="none"/>'
-      + '<path d="M6.2 4.8V11.6" stroke-width="1.2"/><rect x="5.1" y="6.4" width="2.2" height="3.4" rx=".5" fill="currentColor" stroke="none"/>'
-      + '<path d="M9.8 6.4V12.2" stroke-width="1.2"/><rect x="8.7" y="7.6" width="2.2" height="3.0" rx=".5" fill="currentColor" stroke="none"/>'
-      + '<path d="M13.4 1.8V8.6" stroke-width="1.2"/><rect x="12.3" y="3.4" width="2.2" height="3.2" rx=".5" fill="currentColor" stroke="none"/>',
+    trend: '<path d="M1.6 9.4l3.2-3.2 3.2 3.2 5.6-5.6"/><path d="M10.4 3.4h3.6V7"/><path d="M3 11.2v3M6.4 11v3.2M9.8 10.8v3.4M13.2 7.6v6.6"/>',
     chest: '<path d="M2.2 7.4V6.2a3.4 3.4 0 0 1 3.4-3.4h4.8a3.4 3.4 0 0 1 3.4 3.4v1.2"/>'
       + '<path d="M2.2 7.4h11.6v5.2a1.2 1.2 0 0 1-1.2 1.2H3.4a1.2 1.2 0 0 1-1.2-1.2z"/>'
       + '<rect x="6.7" y="6.1" width="2.6" height="3.6" rx=".8" fill="currentColor" stroke="none"/>'
@@ -766,8 +763,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     $('page').scrollTop = 0;
     if (t === 'prices' && data) { render(); }   // the chart measures its width, which is nothing while hidden
   }
-  // The tabs are icons: a few slim candles, like a price chart, for the prices, a treasure chest for your locket.
-  document.querySelectorAll('#tabs button').forEach(function (b) { b.appendChild(icon(b.dataset.t === 'locket' ? 'chest' : 'candles')); });
+  // The tabs are icons: a rising arrow over bars for the prices, a treasure chest for your locket.
+  document.querySelectorAll('#tabs button').forEach(function (b) { b.appendChild(icon(b.dataset.t === 'locket' ? 'chest' : 'trend')); });
   $('tabs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && b.dataset.t !== tab) { showTab(b.dataset.t); } });
   showTab(tab);
 
