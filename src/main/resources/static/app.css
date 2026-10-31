@@ -308,6 +308,7 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
 .chart { position: relative; margin-top: 10px; height: 190px; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .chart svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .chart .grid { stroke: rgba(var(--lift), .09); stroke-width: 1; shape-rendering: crispEdges; }
+.chart .sep { stroke: rgba(var(--lift), .22); stroke-width: 1; shape-rendering: crispEdges; }
 .chart .tick { fill: var(--faint); font-size: 11px; font-weight: 500; }
 .chart .line { fill: none; stroke: var(--line); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .chart .endlabel { fill: var(--text); font-size: 12px; font-weight: 700; }

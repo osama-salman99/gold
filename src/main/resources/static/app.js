@@ -66,6 +66,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   // en-GB writes September as "Sept"; three letters for every month keeps the axis even.
   function parts(t) { var o = {}; fmtParts.formatToParts(t).forEach(function (x) { o[x.type] = x.value; }); return o; }
+  var fmtYear = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, year: 'numeric' });
   var fmtMonth = { format: function (t) { return MONTHS[+parts(t).month - 1]; } };
   var fmtDayMonth = { format: function (t) { var o = parts(t); return +o.day + ' ' + MONTHS[+o.month - 1]; } };
   var fmtFull = { format: function (t) { var o = parts(t); return o.weekday + ' ' + (+o.day) + ' ' + MONTHS[+o.month - 1]; } };
@@ -300,25 +301,29 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     return 10 * mag;
   }
 
-  function xTicks(t0, t1, days) {
-    var out = [], d, label;
+  // The window split into calendar periods: days for a week, weeks (from Monday) for a month, months for three, years
+  // beyond. Each period is a band between two separators, named by a label in its middle.
+  function xBands(t0, t1) {
     var span = (t1 - t0) / DAY;
-    if (span <= 10) {
-      for (d = dayStart(t0) + DAY; d < t1; d += DAY) { out.push({ t: d, label: fmtWeekday.format(d) }); }
-    } else if (span <= 45) {
-      // Mondays.
-      for (d = dayStart(t0) + DAY; d < t1; d += DAY) {
-        if (fmtWeekday.format(d) === 'Mon') { out.push({ t: d, label: fmtDayMonth.format(d) }); }
-      }
-    } else {
-      var every = span > 240 ? 2 : 1, k = 0;
-      for (d = dayStart(t0) + DAY; d < t1; d += DAY) {
-        if (fmtDayMonth.format(d).split(' ')[0] === '1') {
-          if (k++ % every === 0) { out.push({ t: d, label: fmtMonth.format(d) }); }
-        }
-      }
+    var unit = span <= 10 ? 'day' : span <= 45 ? 'week' : span <= 400 ? 'month' : 'year';
+    function starts(d) {
+      if (unit === 'day') { return true; }
+      if (unit === 'week') { return fmtWeekday.format(d) === 'Mon'; }
+      var day = fmtDayMonth.format(d);
+      return unit === 'month' ? day.split(' ')[0] === '1' : day === '1 Jan';
     }
-    return out;
+    function name(d) {
+      if (unit === 'day') { return fmtWeekday.format(d); }
+      if (unit === 'month') { return fmtMonth.format(d); }
+      if (unit === 'year') { return fmtYear.format(d); }
+      while (!starts(d)) { d -= DAY; }   // a week is named by its Monday, even when the window opens mid-week
+      return fmtDayMonth.format(d);
+    }
+    var cuts = [];
+    for (var d = dayStart(t0) + DAY; d < t1; d += DAY) { if (starts(d)) { cuts.push(d); } }
+    var edges = [t0].concat(cuts, [t1]), bands = [];
+    for (var i = 0; i + 1 < edges.length; i++) { bands.push({ a: edges[i], b: edges[i + 1], label: name(dayStart(edges[i])) }); }
+    return { cuts: cuts, bands: bands };
   }
 
   function renderChart() {
@@ -385,10 +390,14 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       el('line', { class: 'grid', x1: m.l, x2: m.l + pw, y1: y, y2: y }, svg);
       el('text', { class: 'tick', x: W - m.r + 8, y: y + 4 }, svg).textContent = v.toFixed(precise);
     }
-    xTicks(t0, now, range).forEach(function (tk) {
-      var x = X(tk.t);
-      if (x < m.l + 14 || x > m.l + pw - 14) { return; }
-      el('text', { class: 'tick', x: x, y: H - 6, 'text-anchor': 'middle' }, svg).textContent = tk.label;
+    // Each period's name in the middle of its band, when the band is wide enough for it and clear of the last one.
+    var bands = xBands(t0, now), lastRight = -Infinity;
+    bands.bands.forEach(function (bd) {
+      var xa = X(bd.a), xb = X(bd.b), w = bd.label.length * 6.5;
+      var x = (xa + xb) / 2;
+      if (xb - xa < w + 4 || x - w / 2 < lastRight + 6) { return; }
+      lastRight = x + w / 2;
+      el('text', { class: 'tick', x: x, y: H - 6, 'text-anchor': 'middle' }, svg).textContent = bd.label;
     });
 
     // The step line, from the window's start to now.
@@ -398,6 +407,11 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     }
     path += 'H' + X(now).toFixed(1);
     el('path', { d: path + 'V' + (m.t + ph) + 'H' + X(t0).toFixed(1) + 'Z', fill: 'url(#' + gid + ')' }, svg);
+    // Where each period starts, over the fill so it shows the whole height, and just into the labels below.
+    bands.cuts.forEach(function (t) {
+      var x = Math.round(X(t)) + .5;
+      el('line', { class: 'sep', x1: x, x2: x, y1: m.t, y2: m.t + ph + 5 }, svg);
+    });
     el('path', { class: 'line', d: path }, svg);
 
     // The high and the low, labelled; the latest as a dot at the end.
