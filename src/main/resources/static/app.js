@@ -15,14 +15,16 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   var data = null;                  // the last answer from /api/prices
   var all = [];                     // every post, oldest first, each with .t (ms)
   var posts = [];                   // the posts with a price for the chosen karat and side
-  var karat = readPref('gold.karat', ['k24', 'k21', 'k18'], 'k21');
-  // Prices from your side: buy is what you pay a shop, sell what a shop pays you. (A new key: until v22 the stored
-  // choice named the shop's side, so reading it would quietly show the other price.)
-  var side = readPref('gold.price', ['buy', 'sell'], 'buy');
+  // Every visit opens the same way, 21K at the buy price over a week: choices last only while the page is open.
+  var karat = 'k21';
+  // Prices from your side: buy is what you pay a shop, sell what a shop pays you.
+  var side = 'buy';
   var shownId = null;               // the post the price shows, to light it up when a new one arrives
   var fetchedAt = null;
   var offline = false;              // the last fetch failed: what's shown is as of fetchedAt
-  var range = readRange();
+  var range = 7;
+  // Until v42 the choices were kept between visits; clear what an earlier version stored.
+  try { ['gold.karat', 'gold.price', 'gold.range', 'gold.tab'].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) { /* private mode */ }
   var $ = function (id) { return document.getElementById(id); };
 
   // Small line icons in the text's own colour, drawn on a 16-unit grid.
@@ -479,17 +481,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     if (e.key === 'Escape') { hide(); }
   });
 
-  function readRange() {
-    try { var v = localStorage.getItem('gold.range'); if (v !== null && [7, 30, 90, 0].indexOf(+v) >= 0) { return +v; } } catch (e) { /* private mode */ }
-    return 30;
-  }
-  function readPref(key, allowed, fallback) {
-    try { var v = localStorage.getItem(key); if (allowed.indexOf(v) >= 0) { return v; } } catch (e) { /* private mode */ }
-    return fallback;
-  }
   function choose(k, s) {
     karat = k; side = s;
-    try { localStorage.setItem('gold.karat', k); localStorage.setItem('gold.price', s); } catch (e) { /* private mode */ }
     posts = all.filter(function (p) { return val(p) !== null; });
     // A new choice is not a new price: don't flash it as one.
     shownId = null;
@@ -501,7 +494,6 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var b = e.target.closest('button');
     if (!b) { return; }
     range = +b.dataset.r;
-    try { localStorage.setItem('gold.range', String(range)); } catch (err) { /* private mode */ }
     renderChart();
   });
   var lastW = 0;
@@ -806,11 +798,10 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   });
 
   // ── tabs: Prices, and Locket, the gold you own ──
-  // The address says which (#locket), so the sign-in link returns straight to it; otherwise the last one used.
-  var tab = location.hash === '#locket' ? 'locket' : readPref('gold.tab', ['prices', 'locket'], 'prices');
+  // Prices, unless the address says Locket (#locket), so the sign-in link returns straight to it.
+  var tab = location.hash === '#locket' ? 'locket' : 'prices';
   function showTab(t) {
     tab = t;
-    try { localStorage.setItem('gold.tab', t); } catch (e) { /* private mode */ }
     history.replaceState(null, '', t === 'locket' ? '#locket' : location.pathname + location.search);
     $('pricesview').hidden = t !== 'prices';
     $('locketview').hidden = t !== 'locket';
