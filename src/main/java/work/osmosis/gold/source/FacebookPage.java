@@ -2,6 +2,7 @@ package work.osmosis.gold.source;
 
 import java.io.IOException;
 import java.net.URI;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -23,6 +24,10 @@ import org.springframework.stereotype.Component;
  * <p>Facebook also blocks the VPS's IPv6 and IPv4 addresses separately, and that flips too. Java's own web client
  * can't pick one per request, so the pages and pictures are fetched with curl, over whichever got through last and
  * then the other.
+ *
+ * <p>Since 2026-10-30 it blocks both for days at a time, while Cloudflare still gets the page. So when a relay is set
+ * up (the Worker in relay/, with its token), the pages go through it; the pictures still come straight from
+ * Facebook's picture servers, which never blocked the VPS.
  */
 @Component
 public class FacebookPage {
@@ -43,6 +48,11 @@ public class FacebookPage {
     private final String pageUrl;
     private final String userAgent;
     private final List<String> curlArgs;
+    /** The relay's address and token, or empty to ask Facebook directly. */
+    private final String relayUrl;
+    private final String relayToken;
+    /** The host whose addresses go through the relay: the page's. */
+    private final String pageHost;
     /** The connection that got through last, tried first next time. */
     private volatile Family first = Family.IPV6;
 
@@ -60,15 +70,26 @@ public class FacebookPage {
 
     @Autowired
     public FacebookPage(@Value("${gold.facebook.page-url}") String pageUrl,
-            @Value("${gold.facebook.user-agent}") String userAgent) {
-        this(pageUrl, userAgent, List.of());
+            @Value("${gold.facebook.user-agent}") String userAgent,
+            @Value("${gold.facebook.relay-url:}") String relayUrl,
+            @Value("${gold.facebook.relay-token:}") String relayToken) {
+        this(pageUrl, userAgent, List.of(), relayUrl, relayToken);
     }
 
     /** With extra curl arguments, which the tests use to point a made-up host at local servers. */
     FacebookPage(String pageUrl, String userAgent, List<String> curlArgs) {
+        this(pageUrl, userAgent, curlArgs, "", "");
+    }
+
+    FacebookPage(String pageUrl, String userAgent, List<String> curlArgs, String relayUrl, String relayToken) {
         this.pageUrl = pageUrl;
         this.userAgent = userAgent;
         this.curlArgs = curlArgs;
+        // Without its token the relay refuses everything, so one without the other means asking directly.
+        boolean relay = !relayUrl.isBlank() && !relayToken.isBlank();
+        this.relayUrl = relay ? relayUrl : "";
+        this.relayToken = relay ? relayToken : "";
+        this.pageHost = URI.create(pageUrl).getHost();
     }
 
     /**
@@ -134,7 +155,7 @@ public class FacebookPage {
      */
     static Post photo(String photoId, String html) throws IOException {
         Matcher m = Pattern.compile("\"id\":\"" + photoId
-                + "\".{0,2000}?\"created_time\":(\\d{10}),\"image\":\\{\"uri\":\"(https:\\\\/\\\\/scontent[^\"]+)\"")
+                + "\".{0,2000}?\"created_time\":(\\d{10}),\"image\":\\{\"uri\":\"(https:\\\\/\\\\/[^\"]+)\"")
                 .matcher(html);
         if (!m.find()) {
             throw new IOException("Photo " + photoId + "'s page had no picture in it (" + html.length() + " characters)");
@@ -201,17 +222,29 @@ public class FacebookPage {
     record Answer(int status, String location, byte[] body) {
     }
 
-    /** One request, redirects not followed. curl's own failures (no route, timeout) come back as exceptions. */
+    /**
+     * One request, redirects not followed. curl's own failures (no route, timeout) come back as exceptions. The page's
+     * addresses go through the relay when there is one; it answers with Facebook's own status and redirect.
+     */
     private Answer curl(Family family, String url, String accept) throws IOException, InterruptedException {
+        boolean relayed = !relayUrl.isEmpty() && pageHost.equals(URI.create(url).getHost());
         List<String> cmd = new ArrayList<>(List.of("curl", family.flag, "-sS", "--connect-timeout", "10", "-m", "30",
                 "-A", userAgent, "-H", "Accept-Language: en", "-w", ANSWER));
         if (accept != null) {
             cmd.addAll(List.of("-H", "Accept: " + accept));
         }
+        if (relayed) {
+            // The token goes in through stdin, so it never shows in the process list.
+            cmd.addAll(List.of("-K", "-"));
+        }
         cmd.addAll(curlArgs);
-        cmd.addAll(List.of("--", url));
+        cmd.addAll(List.of("--", relayed ? relayUrl + "?u=" + URLEncoder.encode(url, StandardCharsets.UTF_8) : url));
         Process p = new ProcessBuilder(cmd).start();
-        p.getOutputStream().close();
+        try (var stdin = p.getOutputStream()) {
+            if (relayed) {
+                stdin.write(("header = \"X-Relay-Token: " + relayToken + "\"\n").getBytes(StandardCharsets.UTF_8));
+            }
+        }
         // stderr holds a line or two, well under a pipe's buffer, so reading stdout first can't stall curl.
         byte[] body = p.getInputStream().readAllBytes();
         String err = new String(p.getErrorStream().readAllBytes(), StandardCharsets.UTF_8).strip();

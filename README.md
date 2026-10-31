@@ -27,7 +27,11 @@ out of date, and news sites copy the picture late, so neither is used.
   Facebook sends search engines to the login on the page itself or on its photos tab, and which one flips by the
   hour and by address, so Gold reads the newest pictures from whichever answers (photos tab first), then
   opens only an unseen picture's own page, which gives the post's exact publish time and the full picture.
-  Every 2 minutes from 07:00 to 23:00 Amman time, every 15 minutes at night (`gold.check.*` in `application.yml`).
+  Since 2026-10-30 Facebook sends the VPS to its login over both IPv4 and IPv6 but still shows the page to
+  Cloudflare, so the pages are fetched through Gold's own Cloudflare Worker (`relay/facebook-relay.js`)
+  . It only fetches www.facebook.com and only for requests carrying the token in
+  `a secrets file`; without that file Gold asks Facebook directly. Pictures come straight from
+  Facebook's picture servers. Every 2 hours, day and night (`gold.check.*` in `application.yml`).
   A previously-read picture's prices are filled in again whenever the reader learns an older design.
 - **Reading the picture.** `read/` reads the date, time and the sell and buy prices for 24K, 21K and 18K by
   matching the digits against the picture's own font. It refuses rather than guesses: a picture it cannot read

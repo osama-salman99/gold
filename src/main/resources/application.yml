@@ -60,6 +60,11 @@ gold:
     # The Syndicate's page. Facebook shows its newest post to search-engine crawlers without a login.
     page-url: https://www.facebook.com/jjsjo/
     user-agent: Googlebot/2.1
+    # Facebook sends the VPS to its login but not Cloudflare, so the pages are fetched through Gold's own Worker
+    # (relay/facebook-relay.js). Its token comes from a secrets file; without one, Facebook is asked
+    # directly.
+    relay-url: REDACTED
+    relay-token: ${GOLD_RELAY_TOKEN:}
   # Where the official pictures are kept, one file per post, relative to the working directory.
   data-dir: data
   check:

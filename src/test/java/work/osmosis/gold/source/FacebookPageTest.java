@@ -52,6 +52,19 @@ class FacebookPageTest {
     }
 
     @Test
+    void readsThePictureAddressFacebookGivesCrawlers() throws IOException {
+        // As Facebook served the photo of 2026-10-31 11:26 to Cloudflare: a lookaside address, not scontent.
+        String html = "{\"__typename\":\"Photo\",\"id\":\"1635281185062993\",\"owner\":{\"id\":\"1\"},"
+                + "\"created_time\":1793435227,\"image\":{\"uri\":\"https:\\/\\/lookaside.fbsbx.com\\/lookaside"
+                + "\\/crawler\\/media\\/?media_id=1635281185062993\",\"width\":600,\"height\":1100}}"
+                + "\"post_id\":\"1635281228396322\"";
+        FacebookPage.Post p = FacebookPage.photo("1635281185062993", html);
+        assertEquals("1635281228396322", p.id());
+        assertEquals(Instant.ofEpochSecond(1793435227L), p.postedAt());
+        assertEquals("https://lookaside.fbsbx.com/lookaside/crawler/media/?media_id=1635281185062993", p.imageUrl());
+    }
+
+    @Test
     void refusesAPageWithoutThePicture() {
         assertThrows(IOException.class, () -> FacebookPage.photo("903", "<html>login</html>"));
     }
