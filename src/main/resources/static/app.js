@@ -130,6 +130,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       })
       .catch(function () {
         offline = true;
+        // Never answered at all: the faint shapes give way to the empty page and its warning.
+        if (!data) { document.querySelectorAll('.ghost').forEach(function (g) { g.remove(); }); renderHero(clock()); }
         renderStatus(clock());
       });
   }
