@@ -81,6 +81,15 @@ public class Tracker {
         }
     }
 
+    /**
+     * How long without a successful check before the page says the prices may be out of date: two missed checks in a
+     * row, with an hour to spare, so one slow or failed check never shows the warning.
+     */
+    public Duration staleAfter() {
+        Duration longest = dayEvery.compareTo(nightEvery) > 0 ? dayEvery : nightEvery;
+        return longest.multipliedBy(2).plusHours(1);
+    }
+
     public Instant lastCheck() { return lastCheck; }
     public String lastError() { return lastError; }
 }

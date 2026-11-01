@@ -29,9 +29,6 @@ import work.osmosis.gold.source.Tracker;
 @RestController
 public class PriceController {
 
-    /** Longer than this without a successful check and the page says the prices may be out of date. */
-    static final Duration STALE = Duration.ofMinutes(30);
-
     private final PricePostRepository repo;
     private final Posts posts;
     private final Tracker tracker;
@@ -47,7 +44,7 @@ public class PriceController {
         List<Map<String, Object>> history = repo.findAllByOrderByPostedAtAsc().stream()
                 .filter(PricePost::hasPrices).map(PriceController::view).toList();
         Instant checked = tracker.lastCheck();
-        boolean ok = checked != null && Duration.between(checked, Instant.now()).compareTo(STALE) < 0;
+        boolean ok = checked != null && Duration.between(checked, Instant.now()).compareTo(tracker.staleAfter()) < 0;
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("now", amman(Instant.now()));
         body.put("lastCheck", checked == null ? null : amman(checked));
