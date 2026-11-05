@@ -83,6 +83,17 @@
       <section class="panel mine" id="mine" aria-labelledby="minetitle" hidden>
         <h2 id="minetitle" class="sr">Your locket</h2>
         <div id="minesum"></div>
+        <!-- What your gold would sell for at each post since you bought it, against what you had paid by then. -->
+        <div class="minechart" id="minechart" hidden>
+          <div class="charthead">
+            <p class="chartsum" id="mchartsum"></p>
+            <div class="ranges" id="mranges" role="group" aria-label="Time range">
+              <button type="button" data-r="7">1W</button><button type="button" data-r="30">1M</button><button type="button" data-r="90">3M</button><button type="button" data-r="0">All</button>
+            </div>
+          </div>
+          <div class="chart" id="mchart" data-noswipe></div>
+          <div class="legend" aria-hidden="true"><span class="key worthkey">Worth</span><span class="key paidkey">Paid</span></div>
+        </div>
         <ul class="buys" id="buys"></ul>
         <form class="addform" id="addform" hidden novalidate>
           <div class="fields">

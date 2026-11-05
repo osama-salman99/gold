@@ -332,6 +332,15 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
 }
 .tip b { display: block; font-size: 15px; color: var(--text); font-weight: 800; }
 .tip[hidden] { display: none; }
+.chart .line.paid { stroke: var(--soft); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.tip .tipgain { font-weight: 700; }
+/* The locket's chart: under the total, above the list. */
+.minechart { margin-top: 16px; }
+.minechart .chart { height: 170px; }
+.legend { display: flex; gap: 14px; margin-top: 6px; font-size: 12px; color: var(--soft); }
+.legend .key { display: inline-flex; align-items: center; gap: 6px; }
+.legend .key::before { content: ""; width: 14px; height: 0; border-top: 2px solid var(--line); }
+.legend .paidkey::before { border-top: 1.5px dashed var(--soft); }
 .empty { display: grid; place-items: center; height: 100%; color: var(--soft); font-size: 14px; text-align: center; }
 
 /* ── Locket ── the gold you own, only when signed in: what it would sell for now, against what you paid. */

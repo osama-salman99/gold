@@ -284,10 +284,11 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   });
   document.addEventListener('click', function () { $('statustip').hidden = true; });
 
-  // ── the chart: the chosen price as a step line, since a price holds until the next post ──
+  // ── charts: a value as a step line, since a price holds until the next post ──
+  // One drawer for both tabs. A chart is given its box, its range buttons and summary line, and a list of points
+  // oldest first, each { t, v } with an optional second line w (what you paid, on the Locket).
 
   var SVG = 'http://www.w3.org/2000/svg';
-  var chartState = null;
 
   function el(name, attrs, parent) {
     var e = document.createElementNS(SVG, name);
@@ -328,46 +329,48 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     return { cuts: cuts, bands: bands };
   }
 
-  function renderChart() {
-    var box = $('chart');
-    var latest = posts[posts.length - 1];
+  // Ticks in thousands get a separator (1,640 for a locket); prices stay as they are.
+  function tickText(v, precise) { return Math.abs(v) >= 1000 ? Math.round(v).toLocaleString('en-GB') : v.toFixed(precise); }
+
+  function drawChart(c) {
+    var box = c.box;
+    if (!box.clientWidth) { return; }   // hidden: drawn when its tab opens
+    var pts = c.points();
     box.textContent = '';
-    chartState = null;
-    document.querySelectorAll('#ranges button').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.r === range)); });
-    var sum = $('chartsum');
+    c.state = null;
+    c.ranges.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.r === c.range)); });
+    var sum = c.sum;
     sum.textContent = '';
-    if (posts.length < 2) {
+    if (pts.length < 2) {
       var e = document.createElement('div'); e.className = 'empty';
-      e.textContent = posts.length ? 'The chart starts with the next post.' : 'No prices yet.';
+      e.textContent = c.empty(pts);
       box.appendChild(e);
       return;
     }
+    var latest = pts[pts.length - 1];
     var now = Math.max(clock(), latest.t);
-    var t0 = range ? now - range * DAY : posts[0].t;
-    t0 = Math.max(t0, posts[0].t);
-    // The post in force when the window opens, then every post inside it.
+    var t0 = c.range ? now - c.range * DAY : pts[0].t;
+    t0 = Math.max(t0, pts[0].t);
+    // The point in force when the window opens, then every point inside it.
     var vis = [];
-    for (var i = 0; i < posts.length; i++) {
-      if (posts[i].t <= t0) { vis = [posts[i]]; } else { vis.push(posts[i]); }
+    for (var i = 0; i < pts.length; i++) {
+      if (pts[i].t <= t0) { vis = [pts[i]]; } else { vis.push(pts[i]); }
     }
     var first = vis[0];
-    var startVal = val(first), endVal = val(latest);
+    var two = first.w !== undefined;
 
-    // Summary: the change over the window, and its low and high.
     var lo = vis[0], hi = vis[0];
-    vis.forEach(function (p) { if (val(p) < val(lo)) { lo = p; } if (val(p) > val(hi)) { hi = p; } });
-    var d = endVal - startVal;
-    var b = document.createElement('b'); delta(b, d);
-    sum.appendChild(b);
-    var pct = startVal ? (d / startVal * 100) : 0;
-    var word = { 7: 'this week', 30: 'this month', 90: 'in 3 months', 0: 'since ' + fmtDayMonth.format(posts[0].t) }[range];
-    if (Math.abs(d) >= .0005) { sum.appendChild(document.createTextNode(' (' + (pct > 0 ? '+' : '−') + Math.abs(pct).toFixed(1) + '%)')); }
+    vis.forEach(function (p) { if (p.v < lo.v) { lo = p; } if (p.v > hi.v) { hi = p; } });
+    var word = { 7: 'this week', 30: 'this month', 90: 'in 3 months', 0: 'since ' + fmtDayMonth.format(pts[0].t) }[c.range];
+    c.summary(sum, first, latest, t0 === pts[0].t);
 
     var W = box.clientWidth, H = box.clientHeight;
     var m = { l: 2, r: 46, t: 18, b: 24 };
     var pw = W - m.l - m.r, ph = H - m.t - m.b;
-    var vmin = val(lo), vmax = val(hi);
-    if (vmax - vmin < .2) { vmin -= .1; vmax += .1; }
+    var vmin = lo.v, vmax = hi.v;
+    if (two) { vis.forEach(function (p) { vmin = Math.min(vmin, p.w); vmax = Math.max(vmax, p.w); }); }
+    var least = c.minSpan(vmax);
+    if (vmax - vmin < least) { vmin -= least / 2; vmax += least / 2; }
     // Room above the high and below the low for their labels, in pixels, so they never touch an axis.
     var per = (vmax - vmin) / Math.max(40, ph - 40);
     var y0 = vmin - 20 * per, y1 = vmax + 20 * per;
@@ -375,8 +378,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var X = function (t) { return m.l + (t - t0) / (now - t0) * pw; };
     var Y = function (v) { return m.t + (1 - (v - y0) / (y1 - y0)) * ph; };
 
-    var svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img',
-      'aria-label': NAMES[karat] + ' ' + side + ' price ' + word + ': from ' + n3(startVal) + ' to ' + n3(endVal) + ' JD, low ' + n3(val(lo)) + ', high ' + n3(val(hi)) + '.' });
+    var svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': c.aria(first, latest, lo, hi, word) });
     var gid = 'g' + Math.random().toString(36).slice(2, 8);
     var defs = el('defs', {}, svg);
     var lg = el('linearGradient', { id: gid, x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
@@ -390,7 +392,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       var y = Math.round(Y(v)) + .5;
       if (y < tickTop) { continue; }
       el('line', { class: 'grid', x1: m.l, x2: m.l + pw, y1: y, y2: y }, svg);
-      el('text', { class: 'tick', x: W - m.r + 8, y: y + 4 }, svg).textContent = v.toFixed(precise);
+      el('text', { class: 'tick', x: W - m.r + 8, y: y + 4 }, svg).textContent = tickText(v, precise);
     }
     // Each period's name in the middle of its band, when the band is wide enough for it and clear of the last one.
     var bands = xBands(t0, now), lastRight = -Infinity;
@@ -402,18 +404,20 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       el('text', { class: 'tick', x: x, y: H - 6, 'text-anchor': 'middle' }, svg).textContent = bd.label;
     });
 
-    // The step line, from the window's start to now.
-    var path = 'M' + X(t0).toFixed(1) + ' ' + Y(val(first)).toFixed(1);
-    for (var j = 1; j < vis.length; j++) {
-      path += 'H' + X(vis[j].t).toFixed(1) + 'V' + Y(val(vis[j])).toFixed(1);
+    // A step line from the window's start to now.
+    function steps(get) {
+      var d = 'M' + X(t0).toFixed(1) + ' ' + Y(get(first)).toFixed(1);
+      for (var j = 1; j < vis.length; j++) { d += 'H' + X(vis[j].t).toFixed(1) + 'V' + Y(get(vis[j])).toFixed(1); }
+      return d + 'H' + X(now).toFixed(1);
     }
-    path += 'H' + X(now).toFixed(1);
+    var path = steps(function (p) { return p.v; });
     el('path', { d: path + 'V' + (m.t + ph) + 'H' + X(t0).toFixed(1) + 'Z', fill: 'url(#' + gid + ')' }, svg);
     // Where each period starts, over the fill so it shows the whole height, and just into the labels below.
     bands.cuts.forEach(function (t) {
       var x = Math.round(X(t)) + .5;
       el('line', { class: 'sep', x1: x, x2: x, y1: m.t, y2: m.t + ph + 5 }, svg);
     });
+    if (two) { el('path', { class: 'line paid', d: steps(function (p) { return p.w; }) }, svg); }
     el('path', { class: 'line', d: path }, svg);
 
     // The high and the low, labelled; the latest as a dot at the end.
@@ -422,64 +426,100 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       var x = X(Math.max(p.t, t0)), anchor = 'middle';
       if (x < m.l + 40) { x = Math.max(m.l, x - 4); anchor = 'start'; }
       else if (x > m.l + pw - 40) { x = Math.min(m.l + pw, x + 4); anchor = 'end'; }
-      el('text', { class: 'tick mark', x: x, y: above ? Y(val(p)) - 8 : Y(val(p)) + 16, 'text-anchor': anchor }, svg)
-        .textContent = (above ? 'High ' : 'Low ') + n3(val(p));
+      el('text', { class: 'tick mark', x: x, y: above ? Y(p.v) - 8 : Y(p.v) + 16, 'text-anchor': anchor }, svg)
+        .textContent = (above ? 'High ' : 'Low ') + c.markText(p.v);
     }
-    if (hi !== lo) { mark(hi, true); mark(lo, false); }
-    el('circle', { class: 'dot', cx: X(now), cy: Y(endVal), r: 4.5 }, svg);
+    if (c.marks && hi !== lo) { mark(hi, true); mark(lo, false); }
+    el('circle', { class: 'dot', cx: X(now), cy: Y(latest.v), r: 4.5 }, svg);
 
     var cross = el('line', { class: 'cross', y1: m.t - 6, y2: m.t + ph, visibility: 'hidden' }, svg);
     var hot = el('circle', { class: 'dot', r: 5, visibility: 'hidden' }, svg);
     box.appendChild(svg);
     var tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true;
     box.appendChild(tip);
-    chartState = { vis: vis, X: X, Y: Y, t0: t0, now: now, m: m, pw: pw, W: W, cross: cross, hot: hot, tip: tip, idx: -1 };
+    c.state = { vis: vis, X: X, Y: Y, t0: t0, W: W, cross: cross, hot: hot, tip: tip, idx: -1 };
   }
 
-  // Hover, touch and arrow keys all land on the nearest post.
-  function showAt(i) {
-    var s = chartState;
-    if (!s || i < 0 || i >= s.vis.length) { return; }
-    s.idx = i;
-    var p = s.vis[i], x = s.X(Math.max(p.t, s.t0)), y = s.Y(val(p));
-    s.cross.setAttribute('x1', x); s.cross.setAttribute('x2', x); s.cross.setAttribute('visibility', 'visible');
-    s.hot.setAttribute('cx', x); s.hot.setAttribute('cy', y); s.hot.setAttribute('visibility', 'visible');
-    s.tip.textContent = '';
-    var bb = document.createElement('b'); bb.textContent = n3(val(p)) + ' JD';
-    s.tip.appendChild(bb);
-    var other = val(p, OTHER[side]);
-    if (other !== null) { var o = document.createElement('div'); o.textContent = WORD[OTHER[side]] + ' ' + n3(other) + ' JD'; s.tip.appendChild(o); }
-    var d = document.createElement('div'); d.className = 'tipwhen'; d.textContent = fmtFull.format(p.t) + ' at ' + fmtTime.format(p.t); s.tip.appendChild(d);
-    s.tip.hidden = false;
-    var tw = s.tip.offsetWidth;
-    var left = x + 12 + tw > s.W - 4 ? x - 12 - tw : x + 12;
-    s.tip.style.left = Math.max(0, left) + 'px';
+  // Hover, touch and arrow keys all land on the nearest point.
+  function makeChart(c) {
+    c.state = null;
+    function showAt(i) {
+      var s = c.state;
+      if (!s || i < 0 || i >= s.vis.length) { return; }
+      s.idx = i;
+      var p = s.vis[i], x = s.X(Math.max(p.t, s.t0)), y = s.Y(p.v);
+      s.cross.setAttribute('x1', x); s.cross.setAttribute('x2', x); s.cross.setAttribute('visibility', 'visible');
+      s.hot.setAttribute('cx', x); s.hot.setAttribute('cy', y); s.hot.setAttribute('visibility', 'visible');
+      s.tip.textContent = '';
+      c.tip(s.tip, p);
+      s.tip.hidden = false;
+      var tw = s.tip.offsetWidth;
+      var left = x + 12 + tw > s.W - 4 ? x - 12 - tw : x + 12;
+      s.tip.style.left = Math.max(0, left) + 'px';
+    }
+    function hide() {
+      var s = c.state;
+      if (!s) { return; }
+      s.cross.setAttribute('visibility', 'hidden'); s.hot.setAttribute('visibility', 'hidden'); s.tip.hidden = true; s.idx = -1;
+    }
+    function nearest(clientX) {
+      var s = c.state, r = c.box.getBoundingClientRect(), x = clientX - r.left, best = 0, bd = Infinity;
+      s.vis.forEach(function (p, i) { var dx = Math.abs(s.X(Math.max(p.t, s.t0)) - x); if (dx < bd) { bd = dx; best = i; } });
+      return best;
+    }
+    var box = c.box;
+    box.tabIndex = 0;
+    box.addEventListener('pointermove', function (e) { if (c.state) { showAt(nearest(e.clientX)); } });
+    box.addEventListener('pointerdown', function (e) { if (c.state) { showAt(nearest(e.clientX)); } });
+    box.addEventListener('pointerleave', hide);
+    box.addEventListener('pointercancel', hide);
+    box.addEventListener('pointerup', function (e) { if (e.pointerType !== 'mouse') { setTimeout(hide, 1600); } });
+    box.addEventListener('blur', hide);
+    box.addEventListener('keydown', function (e) {
+      if (!c.state) { return; }
+      var i = c.state.idx < 0 ? c.state.vis.length - 1 : c.state.idx;
+      if (e.key === 'ArrowLeft') { showAt(Math.max(0, i - 1)); e.preventDefault(); }
+      if (e.key === 'ArrowRight') { showAt(Math.min(c.state.vis.length - 1, i + 1)); e.preventDefault(); }
+      if (e.key === 'Escape') { hide(); }
+    });
+    c.ranges.addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (!b) { return; }
+      c.range = +b.dataset.r;
+      drawChart(c);
+    });
+    var lastW = 0;
+    window.addEventListener('resize', function () { var w = box.clientWidth; if (w !== lastW) { lastW = w; drawChart(c); } });
+    return c;
   }
-  function hide() {
-    var s = chartState;
-    if (!s) { return; }
-    s.cross.setAttribute('visibility', 'hidden'); s.hot.setAttribute('visibility', 'hidden'); s.tip.hidden = true; s.idx = -1;
-  }
-  function nearest(clientX) {
-    var s = chartState, r = $('chart').getBoundingClientRect(), x = clientX - r.left, best = 0, bd = Infinity;
-    s.vis.forEach(function (p, i) { var dx = Math.abs(s.X(Math.max(p.t, s.t0)) - x); if (dx < bd) { bd = dx; best = i; } });
-    return best;
-  }
-  var chartBox = $('chart');
-  chartBox.tabIndex = 0;
-  chartBox.addEventListener('pointermove', function (e) { if (chartState) { showAt(nearest(e.clientX)); } });
-  chartBox.addEventListener('pointerdown', function (e) { if (chartState) { showAt(nearest(e.clientX)); } });
-  chartBox.addEventListener('pointerleave', hide);
-  chartBox.addEventListener('pointercancel', hide);
-  chartBox.addEventListener('pointerup', function (e) { if (e.pointerType !== 'mouse') { setTimeout(hide, 1600); } });
-  chartBox.addEventListener('blur', hide);
-  chartBox.addEventListener('keydown', function (e) {
-    if (!chartState) { return; }
-    var i = chartState.idx < 0 ? chartState.vis.length - 1 : chartState.idx;
-    if (e.key === 'ArrowLeft') { showAt(Math.max(0, i - 1)); e.preventDefault(); }
-    if (e.key === 'ArrowRight') { showAt(Math.min(chartState.vis.length - 1, i + 1)); e.preventDefault(); }
-    if (e.key === 'Escape') { hide(); }
+
+  // The prices tab: the chosen karat and side.
+  var priceChart = makeChart({
+    box: $('chart'), ranges: $('ranges'), sum: $('chartsum'), range: 7, marks: true,
+    points: function () { return posts.map(function (p) { return { t: p.t, v: val(p), post: p }; }); },
+    empty: function (pts) { return pts.length ? 'The chart starts with the next post.' : 'No prices yet.'; },
+    minSpan: function () { return .2; },
+    markText: n3,
+    // The change over the window.
+    summary: function (sum, first, last) {
+      var d = last.v - first.v;
+      var b = document.createElement('b'); delta(b, d);
+      sum.appendChild(b);
+      var pct = first.v ? (d / first.v * 100) : 0;
+      if (Math.abs(d) >= .0005) { sum.appendChild(document.createTextNode(' (' + (pct > 0 ? '+' : '−') + Math.abs(pct).toFixed(1) + '%)')); }
+    },
+    aria: function (first, last, lo, hi, word) {
+      return NAMES[karat] + ' ' + side + ' price ' + word + ': from ' + n3(first.v) + ' to ' + n3(last.v) + ' JD, low ' + n3(lo.v) + ', high ' + n3(hi.v) + '.';
+    },
+    tip: function (tip, p) {
+      var bb = document.createElement('b'); bb.textContent = n3(p.v) + ' JD';
+      tip.appendChild(bb);
+      var other = val(p.post, OTHER[side]);
+      if (other !== null) { var o = document.createElement('div'); o.textContent = WORD[OTHER[side]] + ' ' + n3(other) + ' JD'; tip.appendChild(o); }
+      var d = document.createElement('div'); d.className = 'tipwhen'; d.textContent = fmtFull.format(p.t) + ' at ' + fmtTime.format(p.t); tip.appendChild(d);
+    }
   });
+  function renderChart() { drawChart(priceChart); }
 
   function choose(k, s) {
     karat = k; side = s;
@@ -490,14 +530,6 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   }
   $('karats').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { choose(b.dataset.k, side); } });
   $('sides').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { choose(karat, b.dataset.s); } });
-  $('ranges').addEventListener('click', function (e) {
-    var b = e.target.closest('button');
-    if (!b) { return; }
-    range = +b.dataset.r;
-    renderChart();
-  });
-  var lastW = 0;
-  window.addEventListener('resize', function () { var w = chartBox.clientWidth; if (w !== lastW) { lastW = w; renderChart(); } });
   $('photo').addEventListener('click', function (e) { if (e.target === this) { this.close(); } });
 
   // ── your gold: what you bought, and what it would sell for at today's price ──
@@ -569,6 +601,69 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     });
   }
 
+  // ── the locket's chart: what your gold would sell for at every post since you bought it, against what you paid ──
+  // Each purchase counts from the start of the day you bought it. Only official prices: before the first post on
+  // record nothing is drawn, so a purchase older than that joins the line where the prices begin.
+  function locketPoints() {
+    if (!mine || !mine.length || !all.length) { return []; }
+    var buys = mine.map(function (p) {
+      var a = p.boughtOn.split('-');
+      return { t: Date.UTC(+a[0], a[1] - 1, +a[2]) - AMMAN_OFFSET, p: p };
+    }).sort(function (a, b) { return a.t - b.t; });
+    var times = [], seen = {};
+    function at(t) { if (!seen[t]) { seen[t] = true; times.push(t); } }
+    buys.forEach(function (b) { at(Math.max(b.t, all[0].t)); });
+    all.forEach(function (post) { if (post.t > buys[0].t) { at(post.t); } });
+    times.sort(function (a, b) { return a - b; });
+    var price = {}, grams = {}, paid = 0, pi = 0, bi = 0, out = [];
+    times.forEach(function (t) {
+      for (; pi < all.length && all[pi].t <= t; pi++) {
+        ['k24', 'k21', 'k18'].forEach(function (k) { var x = all[pi][k] && all[pi][k].sell; if (typeof x === 'number') { price[k] = x; } });
+      }
+      var bought = [];
+      for (; bi < buys.length && buys[bi].t <= t; bi++) {
+        var b = buys[bi].p;
+        grams[b.karat] = (grams[b.karat] || 0) + b.grams;
+        paid += b.paid;
+        bought.push(b);
+      }
+      var worth = 0, known = true;
+      Object.keys(grams).forEach(function (k) { if (price[k] === undefined) { known = false; } else { worth += grams[k] * price[k]; } });
+      if (known) { out.push({ t: t, v: worth, w: paid, bought: bought }); }
+    });
+    return out;
+  }
+  var locketChart = makeChart({
+    box: $('mchart'), ranges: $('mranges'), sum: $('mchartsum'), range: 0, marks: false,
+    points: locketPoints,
+    empty: function () { return 'The chart starts with the next post.'; },
+    minSpan: function (top) { return Math.max(1, top * .01); },
+    markText: jd,
+    // How much the gain moved over the window: the price's doing, since new money adds to both lines alike.
+    // From the first purchase on, it is the whole gain, the same as the total above.
+    summary: function (sum, first, last, whole) {
+      var b = document.createElement('b'); delta(b, (last.v - last.w) - (whole ? 0 : first.v - first.w));
+      sum.appendChild(b);
+      sum.appendChild(document.createTextNode(' JD'));
+    },
+    aria: function (first, last, lo, hi, word) {
+      return 'Your gold ' + word + ': worth ' + jd(first.v) + ' to ' + jd(last.v) + ' JD, against ' + jd(last.w) + ' JD paid.';
+    },
+    tip: function (tip, p) {
+      var bb = document.createElement('b'); bb.textContent = jd(p.v) + ' JD';
+      tip.appendChild(bb);
+      var o = document.createElement('div'); o.textContent = 'Paid ' + jd(p.w) + ' JD'; tip.appendChild(o);
+      var g = document.createElement('div'); g.className = 'tipgain'; delta(g, p.v - p.w); tip.appendChild(g);
+      if (p.bought.length) {
+        var gb = 0; p.bought.forEach(function (x) { gb += x.grams; });
+        var n = document.createElement('div'); n.textContent = 'Bought ' + gb.toFixed(3).replace(/\.?0+$/, '') + ' g'; tip.appendChild(n);
+      }
+      var d = document.createElement('div'); d.className = 'tipwhen';
+      d.textContent = fmtFull.format(p.t) + (p.bought.length && p.t === dayStart(p.t) ? '' : ' at ' + fmtTime.format(p.t));
+      tip.appendChild(d);
+    }
+  });
+
   function renderMine() {
     var panel = $('mine'), locked = $('locked');
     locked.hidden = mine !== false;
@@ -628,6 +723,9 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       }
       sum.appendChild(chips);
     }
+
+    $('minechart').hidden = !mine.length;
+    drawChart(locketChart);
 
     var list = $('buys');
     list.textContent = '';
@@ -807,7 +905,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     $('locketview').hidden = t !== 'locket';
     document.querySelectorAll('#tabs button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.t === t)); });
     $('page').scrollTop = 0;
-    if (t === 'prices' && data) { render(); }   // the chart measures its width, which is nothing while hidden
+    if (data) { render(); }   // the charts measure their width, which is nothing while hidden
     var on = $('tabs').querySelector('button[aria-pressed="true"]');
     pill.style.left = on.offsetLeft + 'px';
     pill.style.width = on.offsetWidth + 'px';
