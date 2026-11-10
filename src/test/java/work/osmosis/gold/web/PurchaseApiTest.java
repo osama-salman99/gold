@@ -26,19 +26,20 @@ import work.osmosis.gold.domain.PurchaseRepository;
 import work.osmosis.gold.source.Tracker;
 
 /** Purchases are personal: only a signed-in visitor sees or changes them, while the prices stay public. */
-@SpringBootTest(properties = {
-        "SSO_SIGNING_KEY=test-signing-key",
+@SpringBootTest(properties = {"SSO_SIGNING_KEY=" + TestCookies.KEY,
         "spring.datasource.url=jdbc:h2:mem:${random.uuid};DB_CLOSE_DELAY=-1",
         "management.server.port=0",
         "gold.data-dir=build/test-data",
         // Nothing listens here, so the background check never reaches Facebook from a test.
-        "gold.facebook.page-url=http://127.0.0.1:9/"
+        "gold.facebook.page-url=http://127.0.0.1:9/",
+        // ...and osmosis-auth is never reachable: only the owner, who needs no lookup, gets in.
+        "osmosis.auth.lookup-url=http://127.0.0.1:9/api/me"
 })
 @AutoConfigureMockMvc
 class PurchaseApiTest {
 
     private static final Cookie SIGNED_IN = new Cookie(SsoCookie.NAME,
-            SsoCookie.mint("test-signing-key", "owner", System.currentTimeMillis() / 1000 + 3600));
+            SsoCookie.mint(TestCookies.KEY, "owner", System.currentTimeMillis() / 1000 + 3600));
 
     @Autowired
     MockMvc mvc;

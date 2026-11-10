@@ -1,5 +1,6 @@
 package work.osmosis.gold.web;
 
+import eu.osmosis.auth.core.RequiresPrivilege;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.net.URI;
@@ -26,9 +27,11 @@ import work.osmosis.gold.source.Tracker;
 
 /**
  * Your own purchases. Every path here is behind the login wall: only the prices are listed as public in
- * application.yml, so a visitor without the fleet's login cookie is sent to the login instead.
+ * application.yml, so a visitor without the fleet's login cookie is sent to the login instead. Reading them needs
+ * gold:view, changing them gold:edit.
  */
 @RestController
+@RequiresPrivilege("gold:view")
 public class PurchaseController {
 
     static final Set<String> KARATS = Set.of("k24", "k21", "k18");
@@ -52,6 +55,7 @@ public class PurchaseController {
     }
 
     @PostMapping("/api/purchases")
+    @RequiresPrivilege("gold:edit")
     public ResponseEntity<Map<String, Object>> add(@RequestBody NewPurchase p) {
         if (p.karat() == null || !KARATS.contains(p.karat())) {
             throw bad("Choose 24K, 21K or 18K.");
@@ -72,6 +76,7 @@ public class PurchaseController {
     }
 
     @DeleteMapping("/api/purchases/{id}")
+    @RequiresPrivilege("gold:edit")
     public ResponseEntity<Map<String, Object>> delete(@PathVariable long id) {
         repo.deleteById(id);
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(body());
@@ -79,12 +84,14 @@ public class PurchaseController {
 
     /** The token the page needs before it may change anything, as on the fleet's other pages. */
     @GetMapping("/api/csrf")
+    @RequiresPrivilege("gold:*") // the page asks for it before a change; who may change is checked on the change
     public Map<String, String> csrf(CsrfToken token) {
         return Map.of("headerName", token.getHeaderName(), "token", token.getToken());
     }
 
     /** The page's sign-in button: behind the wall, so the login sends you back here, and this back to the page. */
     @GetMapping("/mine")
+    @RequiresPrivilege("gold:*")
     public ResponseEntity<Void> mine() {
         return ResponseEntity.status(HttpStatus.FOUND).location(URI.create("/#locket")).build();
     }

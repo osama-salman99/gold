@@ -14,8 +14,10 @@ A second tab, Locket (the treasure chest in the top bar; the rising arrow is Pri
 sell for now: grams × the newest sell price for that karat (what a shop pays you per gram, 78.500 for 21K, say),
 against what you paid. Signed out, it shows only a card that leads to the login (`/mine`, which returns to `/#locket`).
 
-Only the page, its icons, `/api/prices` and `/api/image/**` are public (`osmosis.auth.public-paths`); the
-login wall from `auth-core` covers everything else, purchases included.
+Only the page, its icons, `/api/prices` and `/api/image/**` are public (`osmosis.auth.public-paths`, and
+`@PublicEndpoint` on the price handlers); the login wall from `auth-core` covers everything else, purchases
+included. Reading purchases needs `gold:view`, adding or deleting them `gold:edit` (the owner holds both). A
+signed-in guest without either sees the Locket's sign-in card, which leads to a "no access" page.
 
 ## Where the prices come from
 

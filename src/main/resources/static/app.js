@@ -534,7 +534,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   // ── your gold: what you bought, and what it would sell for at today's price ──
   // Personal, so it lives behind the fleet's login: signed out, /api/purchases answers with a redirect to the
-  // login, and the page shows only a lock in the bar that signs you in.
+  // login, and the page shows only a lock in the bar that signs you in. Signed in without a Gold privilege it answers
+  // 403; the same card then leads to the page that says to ask the owner.
 
   var KARAT_LABEL = { k24: '24K', k21: '21K', k18: '18K' };
   var mine = null;                  // your purchases, newest first; null until /api/purchases has answered
@@ -559,7 +560,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   function loadMine() {
     return fetch('/api/purchases', { cache: 'no-store', credentials: 'same-origin', redirect: 'manual' })
       .then(function (r) {
-        if (r.type === 'opaqueredirect' || r.status === 0 || r.status === 302) { mine = false; renderMine(); return; }
+        if (r.type === 'opaqueredirect' || r.status === 0 || r.status === 302 || r.status === 403) { mine = false; renderMine(); return; }
         if (!r.ok) { return; }
         return r.json().then(function (answer) {
           mine = answer.purchases || [];

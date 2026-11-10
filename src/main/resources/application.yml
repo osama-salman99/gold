@@ -47,6 +47,10 @@ management:
 
 osmosis:
   auth:
+    # This service's privilege prefix: gold:view reads your purchases, gold:edit adds and deletes them. The prices
+    # stay public for everyone (@PublicEndpoint on their handlers, public-paths for the page and icons).
+    service: gold
+    app-name: Gold
     # The fleet's login wall covers everything not listed here. The prices, their pictures and the page itself are
     # public; your purchases (/api/purchases) and the sign-in link (/mine) are not.
     public-paths: /,/index.html,/manifest.json,/icon-192.png,/icon-512.png,/icon-maskable-512.png,/api/prices,/api/image/**,/startup-light.png,/startup-dark.png

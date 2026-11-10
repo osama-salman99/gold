@@ -1,5 +1,6 @@
 package work.osmosis.gold.web;
 
+import eu.osmosis.auth.core.PublicEndpoint;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -27,6 +28,7 @@ import work.osmosis.gold.source.Tracker;
 
 /** What the page shows: every post with prices, the newest on top, and the official pictures behind them. */
 @RestController
+@PublicEndpoint // the prices and the Syndicate's pictures are for everyone, signed in or not
 public class PriceController {
 
     private final PricePostRepository repo;
