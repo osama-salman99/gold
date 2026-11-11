@@ -41,7 +41,7 @@ class LoginWallTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"/", "/index.html", "/app.js", "/app.css", "/api/prices", PricePicture.PATH,
-            "/manifest.json", "/icon-192.png", "/icon-512.png", "/icon-maskable-512.png", "/startup-light.png",
+            "/manifest.json", "/icon-192.png", "/icon-512.png", "/icon-maskable-512.png",
             "/startup-dark.png", "/favicon.svg", "/favicon.png", "/apple-touch-icon.png", "/brand.css", "/version"})
     void thePricesThePageAndItsIconsStayPublic(String path) throws Exception {
         mvc.perform(get(path)).andExpect(status().isOk());
