@@ -136,8 +136,9 @@ body {
    the bar starts 1.75rem lower and the blur only covers plain background (as Transport does).
    Portrait only: landscape has no status bar to clear. */
 @media (display-mode: standalone) and (orientation: portrait) {
-    .bar { padding-top: calc(clamp(14px, 4vw, 28px) + env(safe-area-inset-top) + 1.75rem); }
+    .bar { padding-top: calc(clamp(14px, 4vw, 28px) + max(env(safe-area-inset-top), var(--safe-top-last, 0px)) + 1.75rem); }
 }
+html.ios-app .bar { padding-top: calc(clamp(14px, 4vw, 28px) + max(env(safe-area-inset-top), var(--safe-top-last, 0px)) + 1.75rem); }
 h1 {
     display: flex;
     align-items: center;
