@@ -2,13 +2,17 @@ package work.osmosis.gold.web;
 
 import eu.osmosis.auth.core.PublicEndpoint;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.HexFormat;
 import java.util.Map;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
@@ -47,14 +51,27 @@ public class PriceController {
                 .filter(PricePost::hasPrices).map(PriceController::view).toList();
         Instant checked = tracker.lastCheck();
         boolean ok = checked != null && Duration.between(checked, Instant.now()).compareTo(tracker.staleAfter()) < 0;
+        Map<String, Object> rest = new LinkedHashMap<>();
+        rest.put("lastCheck", checked == null ? null : amman(checked));
+        // Right after a restart nothing has been checked yet; that is not a failure.
+        rest.put("status", ok || (checked == null && tracker.lastError() == null) ? "ok" : "checking-failed");
+        rest.put("latest", history.isEmpty() ? null : history.getLast());
+        rest.put("history", history);
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("now", amman(Instant.now()));
-        body.put("lastCheck", checked == null ? null : amman(checked));
-        // Right after a restart nothing has been checked yet; that is not a failure.
-        body.put("status", ok || (checked == null && tracker.lastError() == null) ? "ok" : "checking-failed");
-        body.put("latest", history.isEmpty() ? null : history.getLast());
-        body.put("history", history);
-        return ResponseEntity.ok().cacheControl(CacheControl.noCache()).body(body);
+        body.putAll(rest);
+        // The page asks every minute. The tag covers everything but the clock, so while nothing has changed Spring
+        // answers 304 with no body instead of the whole history; the page keeps the clock it already has.
+        return ResponseEntity.ok().cacheControl(CacheControl.noCache()).eTag(tag(rest.toString())).body(body);
+    }
+
+    static String tag(String content) {
+        try {
+            byte[] hash = MessageDigest.getInstance("SHA-256").digest(content.getBytes(StandardCharsets.UTF_8));
+            return "\"" + HexFormat.of().formatHex(hash, 0, 12) + "\"";
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** The Syndicate's own picture for a post: never changes, so the browser may keep it. */

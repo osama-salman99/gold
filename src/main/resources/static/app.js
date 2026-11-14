@@ -120,10 +120,21 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   // ── loading ──
 
+  // The version tag of the prices last drawn. While it stays the same the server answers "not modified" and the
+  // browser hands back its stored copy, which still carries the old clock: nothing is parsed or redrawn then.
+  var shownTag = null;
+
   function load() {
-    return fetch('/api/prices', { cache: 'no-store', credentials: 'same-origin' })
-      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error(String(r.status))); })
+    // The first ask after opening skips the stored copy, so the clock it carries is always fresh.
+    return fetch('/api/prices', { cache: shownTag ? 'no-cache' : 'no-store', credentials: 'same-origin' })
+      .then(function (r) {
+        if (!r.ok) { return Promise.reject(new Error(String(r.status))); }
+        var tag = r.headers.get('ETag');
+        if (tag && tag === shownTag && data) { return null; }
+        return r.json().then(function (answer) { shownTag = tag; return answer; });
+      })
       .then(function (answer) {
+        if (answer === null) { offline = false; renderStatus(clock()); return; }
         data = answer;
         fetchedAt = Date.now();
         offline = false;
