@@ -343,6 +343,7 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
 .tip[hidden] { display: none; }
 .chart .line.paid { stroke: var(--soft); stroke-width: 1.5; stroke-dasharray: 4 4; }
 .tip .tipgain { font-weight: 700; }
+.tip .tipsince span { font-weight: 700; }
 /* The locket's chart: under the total, above the list. */
 .minechart { margin-top: 16px; }
 .minechart .chart { height: 170px; }

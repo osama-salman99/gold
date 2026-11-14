@@ -451,7 +451,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       s.cross.setAttribute('x1', x); s.cross.setAttribute('x2', x); s.cross.setAttribute('visibility', 'visible');
       s.hot.setAttribute('cx', x); s.hot.setAttribute('cy', y); s.hot.setAttribute('visibility', 'visible');
       s.tip.textContent = '';
-      c.tip(s.tip, p);
+      c.tip(s.tip, p, s.vis[s.vis.length - 1]);
       s.tip.hidden = false;
       var tw = s.tip.offsetWidth;
       var left = x + 12 + tw > s.W - 4 ? x - 12 - tw : x + 12;
@@ -511,12 +511,18 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     aria: function (first, last, lo, hi, word) {
       return NAMES[karat] + ' ' + side + ' price ' + word + ': from ' + n3(first.v) + ' to ' + n3(last.v) + ' JD, low ' + n3(lo.v) + ', high ' + n3(hi.v) + '.';
     },
-    tip: function (tip, p) {
+    tip: function (tip, p, last) {
       var bb = document.createElement('b'); bb.textContent = n3(p.v) + ' JD';
       tip.appendChild(bb);
       var other = val(p.post, OTHER[side]);
       if (other !== null) { var o = document.createElement('div'); o.textContent = WORD[OTHER[side]] + ' ' + n3(other) + ' JD'; tip.appendChild(o); }
       var d = document.createElement('div'); d.className = 'tipwhen'; d.textContent = fmtFull.format(p.t) + ' at ' + fmtTime.format(p.t); tip.appendChild(d);
+      // How today's price compares with that day's, so "was it cheaper then?" is one drag away.
+      if (last && last !== p) {
+        var since = document.createElement('div'); since.className = 'tipsince';
+        var dd = document.createElement('span'); delta(dd, last.v - p.v); since.appendChild(dd);
+        since.appendChild(document.createTextNode(' since then')); tip.appendChild(since);
+      }
     }
   });
   function renderChart() { drawChart(priceChart); }
