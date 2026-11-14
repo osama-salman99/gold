@@ -241,9 +241,9 @@ h1 .logo { height: calc(.85em * 64 / 56); aspect-ratio: 1; margin-inline: calc(.
 .status {
     display: inline-grid;
     place-items: center;
-    width: 32px;
-    height: 32px;
-    margin: -6px -8px -6px auto;
+    width: 44px;
+    height: 44px;
+    margin: -12px -14px -12px auto;
     padding: 0;
     border: 0;
     border-radius: 50%;
@@ -292,13 +292,16 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
 .chartsum { grid-area: sum; margin: 0; font-size: 15px; color: var(--soft); }
 .chartsum b { font-weight: 800; }
 /* Every control is one height (--control), so the switches and the link buttons line up and look alike. */
-:root { --control: 40px; }
+/* 44pt: Apple's smallest comfortable target. Buttons inside a switch are 6pt shorter (its padding), and reach
+   the full 44 through a hit layer that covers that padding. */
+:root { --control: 44px; }
 .ranges { display: flex; flex: none; height: var(--control); box-sizing: border-box; padding: 3px; gap: 2px; border-radius: 12px; background: rgba(var(--lift), .07); }
 .ranges button {
     font: inherit;
     font-size: 14px;
     font-weight: 700;
-    min-width: 40px;
+    position: relative;
+    min-width: 44px;
     padding: 0 10px;
     border: 0;
     border-radius: 9px;
@@ -307,6 +310,7 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
     cursor: pointer;
     touch-action: manipulation;
 }
+.ranges button::before { content: ""; position: absolute; inset: -3px 0; }
 .ranges button[aria-pressed="true"] { background: var(--menu); color: var(--text); box-shadow: 0 1px 3px var(--shadow); }
 
 .chart { position: relative; margin-top: 10px; height: 190px; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
