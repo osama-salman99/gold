@@ -219,7 +219,8 @@ h1 .logo { height: calc(.85em * 64 / 56); aspect-ratio: 1; margin-inline: calc(.
 .up { color: var(--up); }
 .down { color: var(--down); }
 .flat { color: var(--soft); }
-.arrow { font-size: .7em; margin-right: .28em; position: relative; top: -.1em; }
+/* 70% of the number beside it, but never under 11px, so the arrow on a small figure still reads. */
+.arrow { font-size: max(11px, .7em); margin-right: .28em; position: relative; top: -.1em; }
 
 .meta {
     position: relative;
