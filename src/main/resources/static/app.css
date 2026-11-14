@@ -102,7 +102,10 @@ body {
    lowered by the same difference. */
 @media (display-mode: standalone) {
     html, body { overflow: hidden; }
-    body { height: 100vh; }
+    /* The glow reaches a quarter past every edge, which made the body itself 219pt taller than the screen:
+       hidden from a finger, but iOS scrolling a field or a button into view slid the whole app up under the
+       status bar with no way back. Clip cuts it off without making the body a scroller at all. */
+    body { height: 100vh; overflow: clip; }
     .field { position: absolute; }
     .wrap { position: absolute; top: 0; left: 0; right: 0; height: 100vh; }
     html #osmosis-ver { position: absolute; bottom: calc(24px + 100% - 100vh); }
