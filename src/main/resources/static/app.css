@@ -98,8 +98,7 @@ body {
 }
 /* A home-screen app on iOS lays the page out 62pt short of the screen (812 of 874) and cuts off
    anything fixed or sized to the window there. 100vh is the real height there, so the body, the
-   glow and the page take that instead (as Care, Milestones and Transport do), and the badge is
-   lowered by the same difference. */
+   glow and the page take that instead (as Care, Milestones and Transport do). */
 @media (display-mode: standalone) {
     html, body { overflow: hidden; }
     /* The glow reaches a quarter past every edge, which made the body itself 219pt taller than the screen:
@@ -108,7 +107,6 @@ body {
     body { height: 100vh; overflow: clip; }
     .field { position: absolute; }
     .wrap { position: absolute; top: 0; left: 0; right: 0; height: 100vh; }
-    html #osmosis-ver { position: absolute; bottom: calc(24px + 100% - 100vh); }
 }
 #page {
     flex: 1;
@@ -462,10 +460,8 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
    one slides 24px towards where the finger went and fades, the new one slides in 24px from the other side
    (--tx-dir: 1 to Locket, -1 to Prices, 0 for anyone who asks for less motion, who gets a fade only). */
 #topbar { view-transition-name: tx-bar; }
-#osmosis-ver { view-transition-name: tx-badge; }
-::view-transition-group(tx-bar), ::view-transition-new(tx-bar),
-::view-transition-group(tx-badge), ::view-transition-new(tx-badge) { animation: none; }
-::view-transition-old(tx-bar), ::view-transition-old(tx-badge) { display: none; }
+::view-transition-group(tx-bar), ::view-transition-new(tx-bar) { animation: none; }
+::view-transition-old(tx-bar) { display: none; }
 ::view-transition-group(tx-page) { animation: none; }
 ::view-transition-old(tx-page) { animation: tx-out 170ms cubic-bezier(.4, 0, 1, 1) both; }
 ::view-transition-new(tx-page) { animation: tx-in 280ms cubic-bezier(.2, .8, .2, 1) both; }
