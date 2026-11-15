@@ -4,7 +4,7 @@
   icons are the same logo drawn as lit glass on a dark tile.
 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <style>.i{color:#8C5A0C}@media (prefers-color-scheme:dark){.i{color:#F2C230}}</style>
+  <style>.i{color:#947215}@media (prefers-color-scheme:dark){.i{color:#FAEE4A}}</style>
   <defs></defs>
-  <g transform="translate(32 32) scale(1) translate(-32 -32)"><g class="i" transform="translate(32 32) scale(1) translate(-50 -50)" fill="currentColor"><g transform="translate(18 18)"><clipPath id="gfc"><path d="M12 28L36 28L40 36L44 52L4 52L8 36Z"/></clipPath><path d="M8 36L40 36L44 52L4 52Z" fill="#C98A12"/><path d="M12 28L36 28L40 36L8 36Z" fill="#F2C230"/><path d="M28 8L52 8L56 16L60 32L20 32L24 16Z" fill="none" stroke="#4A2C03" stroke-width="8" stroke-linejoin="round" clip-path="url(#gfc)"/><path d="M24 16L56 16L60 32L20 32Z" fill="#C98A12"/><path d="M28 8L52 8L56 16L24 16Z" fill="#F2C230"/></g></g></g>
+  <g transform="translate(32 32) scale(1) translate(-32 -32)"><g class="i" transform="translate(32 32) scale(1) translate(-50 -50)" fill="currentColor"><g transform="translate(18 18)"><clipPath id="gfc"><path d="M12 28L36 28L40 36L44 52L4 52L8 36Z"/></clipPath><path d="M8 36L40 36L44 52L4 52Z" fill="#D5AC0A"/><path d="M12 28L36 28L40 36L8 36Z" fill="#FAEE4A"/><path d="M28 8L52 8L56 16L60 32L20 32L24 16Z" fill="none" stroke="#4F3A05" stroke-width="8" stroke-linejoin="round" clip-path="url(#gfc)"/><path d="M24 16L56 16L60 32L20 32Z" fill="#D5AC0A"/><path d="M28 8L52 8L56 16L24 16Z" fill="#FAEE4A"/></g></g></g>
 </svg>

@@ -1,24 +1,24 @@
 /* ── Atmosphere ─────────────────────────────────────────────────────────────
    The same room as example.test and the other services: Manrope, a field of drifting light,
-   and glass floating on it. The light is Gold's own: champagne gold with bronze and a pale
-   brass beside it. Night when the phone is dark, a cool stone morning when it is light, so
+   and glass floating on it. The light is Gold's own: lemon gold with a warm brass and a pale
+   cream beside it. Night when the phone is dark, a cool stone morning when it is light, so
    the gold reads as metal rather than as one more warm wash. */
 :root {
     color-scheme: light dark;
     --night: #12110E;
-    --text: #F2EDE3;
-    --soft: #A59D8E;
-    --faint: #6F685C;
+    --text: #F0EEE2;
+    --soft: #A29F8D;
+    --faint: #6C695B;
     --gold: var(--brand);       /* Gold's colour (brand.css), the line on the chart and the lit button */
     --gold-ink: var(--brand-ink);
     --line: var(--brand);       /* the chart's line: the colour itself on the night, a deeper gold on the morning */
-    --bronze: #B8743A;
-    --brass: #E9D9A6;
+    --bronze: #C99036;
+    --brass: #FEFFD9;
     --ember: #FF5A3C;           /* the launcher's down colour: something needs you */
     --up: #4CC38A;
     --down: #F07A6A;
     /* The 21 karat price, struck: pale at the top edge, deep at the foot, like a cast bar. */
-    --metal: linear-gradient(176deg, #FFF1B8 6%, #FFE07A 30%, #F2C230 54%, #D9A21E 76%, #A8700F 98%);
+    --metal: linear-gradient(176deg, #FFFFFA 6%, #FFFFF6 30%, #FAEE4A 54%, #E3C82C 76%, #B38C03 98%);
     --glass: rgba(255, 255, 255, .045);
     --glass-edge: rgba(255, 255, 255, .10);
     --lift: 255, 255, 255;
@@ -30,17 +30,17 @@
     :root {
         --night: #F1F0EC;
         --text: #1C1A16;
-        --soft: #625C52;
-        --faint: #8E877B;
-        --line: #B07812;
+        --soft: #605D51;
+        --faint: #8B887A;
+        --line: #A0810F;
         --up: #1D7A4A;
         --down: #B4392B;
-        --metal: linear-gradient(176deg, #D9A21E 4%, #B8820F 38%, #8F5A0A 70%, #6E4406 98%);
+        --metal: linear-gradient(176deg, #C5AC0D 4%, #A78B14 38%, #826211 70%, #634A0A 98%);
         --glass: rgba(255, 255, 255, .62);
-        --glass-edge: rgba(60, 50, 30, .10);
-        --lift: 50, 42, 28;
+        --glass-edge: rgba(56, 52, 28, .10);
+        --lift: 47, 43, 26;
         --menu: rgba(255, 255, 255, .96);
-        --shadow: rgba(60, 50, 30, .18);
+        --shadow: rgba(56, 52, 28, .18);
         --field-opacity: .30;
     }
 }
@@ -428,7 +428,7 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
 .problem { margin: 6px 0 0; font-size: 14px; font-weight: 600; color: var(--down); }
 .problem[hidden] { display: none; }
 .formbtns { display: flex; gap: 8px; margin-top: 12px; }
-.btn.primary { background: var(--gold); border-color: transparent; color: #1C1405; font-weight: 700; }
+.btn.primary { background: var(--gold); border-color: transparent; color: #191504; font-weight: 700; }
 .btn.primary:active { background: var(--gold); filter: brightness(.92); }
 .btn:disabled { opacity: .55; }
 

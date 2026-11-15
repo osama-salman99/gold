@@ -1,3 +1,3 @@
 /* Gold's colour, the same one its icons use. */
-:root { --brand: #E8B023; --brand-ink: #E8B023; --brand-deep: #2A1804; --gold: #E8B023; --gold-ink: #E8B023; }
-@media (prefers-color-scheme: light) { :root { --brand-ink: #8A5A00; --gold-ink: #8A5A00; } }
+:root { --brand: #F2D935; --brand-ink: #F2D935; --brand-deep: #2E2003; --gold: #F2D935; --gold-ink: #F2D935; }
+@media (prefers-color-scheme: light) { :root { --brand-ink: #866A0E; --gold-ink: #866A0E; } }
