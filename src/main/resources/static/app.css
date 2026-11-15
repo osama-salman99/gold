@@ -458,11 +458,26 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
     animation: tabpill-stretch .55s cubic-bezier(.3, 0, .3, 1); }
 @keyframes tabpill-stretch { 0%, 100% { scale: 1; } 35% { scale: 1.08 .88; } }
 ::view-transition-group(tab-prices), ::view-transition-group(tab-locket) { animation-duration: .25s; }
+/* The bar and the version tag hold still as their own layers; the page is the fleet's tab switch: the old
+   one slides 24px towards where the finger went and fades, the new one slides in 24px from the other side
+   (--tx-dir: 1 to Locket, -1 to Prices, 0 for anyone who asks for less motion, who gets a fade only). */
+#topbar { view-transition-name: tx-bar; }
+#osmosis-ver { view-transition-name: tx-badge; }
+::view-transition-group(tx-bar), ::view-transition-new(tx-bar),
+::view-transition-group(tx-badge), ::view-transition-new(tx-badge) { animation: none; }
+::view-transition-old(tx-bar), ::view-transition-old(tx-badge) { display: none; }
 ::view-transition-group(tx-page) { animation: none; }
-::view-transition-old(tx-page) { animation: tx-out .16s ease-in both; }
-::view-transition-new(tx-page) { animation: tx-in .36s cubic-bezier(.2, .8, .2, 1) .06s both; }
-@keyframes tx-out { to { opacity: 0; } }
-@keyframes tx-in { from { opacity: 0; transform: translateY(10px); } }
+::view-transition-old(tx-page) { animation: tx-out 170ms cubic-bezier(.4, 0, 1, 1) both; }
+::view-transition-new(tx-page) { animation: tx-in 280ms cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes tx-out { to { opacity: 0; transform: translateX(calc(var(--tx-dir, 1) * -24px)); } }
+@keyframes tx-in { from { opacity: 0; transform: translateX(calc(var(--tx-dir, 1) * 24px)); } }
+/* A chart drawn afresh crossfades (app.js morphCharts). */
+/* ...and only the charts move then: the tab pill and its labels sit still. */
+:root.tx-quiet::view-transition-group(*), :root.tx-quiet::view-transition-image-pair(*) { animation: none; }
+/* Less motion: the tab pill moves to the new tab at once instead of sliding and stretching. */
+@media (prefers-reduced-motion: reduce) { ::view-transition-group(tabpill), ::view-transition-image-pair(tabpill) { animation: none; } }
+::view-transition-group(tx-chart0), ::view-transition-group(tx-chart1) { animation-duration: 260ms; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+::view-transition-old(tx-chart0), ::view-transition-old(tx-chart1), ::view-transition-new(tx-chart0), ::view-transition-new(tx-chart1) { animation-duration: 260ms; }
 
 /* Locket, signed out: one card that signs you in. */
 .locked { padding: 18px 16px 16px; }
@@ -514,6 +529,13 @@ dialog {
     box-shadow: 0 20px 60px var(--shadow);
 }
 dialog::backdrop { background: rgba(0, 0, 0, .55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+/* It grows in from a touch smaller over a fading backdrop, and fades away again when closed (app.js). */
+dialog[open] { animation: photo-in 260ms cubic-bezier(.2, .8, .2, 1); }
+dialog[open]::backdrop { animation: photo-fade 260ms ease-out; }
+dialog.closing, dialog.closing::backdrop { animation: photo-fade 170ms ease-in reverse forwards; }
+@keyframes photo-in { from { opacity: 0; transform: scale(.94); } }
+@keyframes photo-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { dialog[open] { animation-name: photo-fade; } }
 dialog form { display: flex; justify-content: flex-end; margin-bottom: 8px; }
 dialog img { display: block; max-width: 100%; max-height: calc(88vh - 70px); border-radius: 10px; margin: 0 auto; }
 

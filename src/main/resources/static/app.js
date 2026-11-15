@@ -179,6 +179,27 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     $('otherside').textContent = WORD[OTHER[side]];
   }
 
+  // Picking another karat or side counts the numbers across to the new price instead of swapping them
+  // (a fade for anyone who asks for less motion); a fresh price from the server is flashed instead (.fresh).
+  var tweenNext = false, heroShown = null, buyShown = null, counting = {};
+  function count(key, from, to, draw) {
+    var n = counting[key] = (counting[key] || 0) + 1;
+    if (from === null || from === to) { draw(to); return; }
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      draw(to);
+      var box = key === 'hero' ? $('price') : $('buy');
+      box.animate([{ opacity: .35 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
+      return;
+    }
+    var start = performance.now(), ms = 420;
+    (function step(t) {
+      if (counting[key] !== n) { return; }
+      var k = Math.min(1, (t - start) / ms), e = 1 - Math.pow(1 - k, 3);
+      draw(k < 1 ? from + (to - from) * e : to);
+      if (k < 1) { requestAnimationFrame(step); }
+    })(start);
+  }
+
   function renderHero(now) {
     var latest = posts[posts.length - 1];
     var price = $('price');
@@ -193,11 +214,15 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       ['movepost', 'moveday'].forEach(function (id) { $(id).hidden = true; });
       return;
     }
-    var s = n3(val(latest)), dot = s.indexOf('.');
-    var whole = document.createElement('span'); whole.className = 'whole'; whole.textContent = s.slice(0, dot);
-    var fils = document.createElement('span'); fils.className = 'fils'; fils.textContent = s.slice(dot);
+    var v = val(latest), s = n3(v);
+    var whole = document.createElement('span'); whole.className = 'whole';
+    var fils = document.createElement('span'); fils.className = 'fils';
     var unit = document.createElement('span'); unit.className = 'unit'; unit.textContent = 'JD';
     price.appendChild(whole); price.appendChild(fils); price.appendChild(unit);
+    var tweening = tweenNext;
+    tweenNext = false;
+    count('hero', tweening ? heroShown : null, v, function (x) { var t = n3(x), d = t.indexOf('.'); whole.textContent = t.slice(0, d); fils.textContent = t.slice(d); });
+    heroShown = v;
     price.setAttribute('aria-label', s + ' Jordanian dinars per gram');
     if (shownId && shownId !== latest.id) {
       price.classList.remove('fresh'); void price.offsetWidth; price.classList.add('fresh');
@@ -224,7 +249,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       md.title = sameDay(latest.t, now) ? "Since yesterday's last price" : 'Over ' + fmtWeekday.format(latest.t);
     }
     var other = val(latest, OTHER[side]);
-    $('buy').textContent = other === null ? '–' : n3(other);
+    if (other === null) { $('buy').textContent = '–'; } else { count('buy', tweening ? buyShown : null, other, function (x) { $('buy').textContent = n3(x); }); }
+    buyShown = other;
     renderPosted(now);
   }
 
@@ -497,7 +523,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       var b = e.target.closest('button');
       if (!b) { return; }
       c.range = +b.dataset.r;
-      drawChart(c);
+      morphCharts(function () { drawChart(c); });
     });
     var lastW = 0;
     window.addEventListener('resize', function () { var w = box.clientWidth; if (w !== lastW) { lastW = w; drawChart(c); } });
@@ -538,16 +564,41 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   });
   function renderChart() { drawChart(priceChart); }
 
+  // A chart drawn afresh (another range, karat or side) crossfades from the old drawing instead of swapping in
+  // one frame: only the charts are named for this short view transition, the rest of the page stays live.
+  var morphing = 0;
+  function morphCharts(update) {
+    if (!document.startViewTransition || morphing) { update(); return; }
+    var boxes = [$('chart'), $('mchart')];
+    boxes.forEach(function (b, i) { b.style.viewTransitionName = 'tx-chart' + i; });
+    var n = ++morphing, root = document.documentElement;
+    root.classList.add('tx-quiet');
+    function done() { if (n === morphing) { morphing = 0; root.classList.remove('tx-quiet'); boxes.forEach(function (b) { b.style.viewTransitionName = ''; }); } }
+    try { document.startViewTransition(update).finished.then(done, done); } catch (e) { done(); update(); }
+  }
+
   function choose(k, s) {
     karat = k; side = s;
     posts = all.filter(function (p) { return val(p) !== null; });
-    // A new choice is not a new price: don't flash it as one.
+    // A new choice is not a new price: don't flash it as one; count across to it instead.
     shownId = null;
-    render();
+    tweenNext = true;
+    morphCharts(render);
   }
   $('karats').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { choose(b.dataset.k, side); } });
   $('sides').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { choose(karat, b.dataset.s); } });
-  $('photo').addEventListener('click', function (e) { if (e.target === this) { this.close(); } });
+  // The picture fades away before it closes: a tap beside it, its Close button, or Escape.
+  function closePhoto() {
+    var d = $('photo');
+    if (!d.open || d.classList.contains('closing')) { return; }
+    d.classList.add('closing');
+    var a = d.getAnimations().filter(function (x) { return x.animationName === 'photo-fade'; })[0];
+    function end() { d.close(); d.classList.remove('closing'); }
+    if (a) { a.finished.then(end, end); } else { end(); }
+  }
+  $('photo').addEventListener('click', function (e) { if (e.target === this) { closePhoto(); } });
+  $('photo').querySelector('form').addEventListener('submit', function (e) { e.preventDefault(); closePhoto(); });
+  $('photo').addEventListener('cancel', function (e) { e.preventDefault(); closePhoto(); });
 
   // ── your gold: what you bought, and what it would sell for at today's price ──
   // Personal, so it lives behind the fleet's login: signed out, /api/purchases answers with a redirect to the
@@ -574,12 +625,17 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     return null;
   }
 
+  var mineAnswer = null;   // the server's last answer, as text
   function loadMine() {
     return fetch('/api/purchases', { cache: 'no-store', credentials: 'same-origin', redirect: 'manual' })
       .then(function (r) {
         if (r.type === 'opaqueredirect' || r.status === 0 || r.status === 302 || r.status === 403) { mine = false; renderMine(); return; }
         if (!r.ok) { return; }
         return r.json().then(function (answer) {
+          // Coming back to the app asks again; an unchanged answer keeps the list as drawn, so nothing flickers.
+          var text = JSON.stringify(answer);
+          if (text === mineAnswer && mine) { return; }
+          mineAnswer = text;
           mine = answer.purchases || [];
           renderMine();
         });
@@ -932,8 +988,10 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   // app.css). The page is named only while one runs, and only the newest switch takes the name off again.
   var switches = 0;
   function switchTab(t) {
-    if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (document.startViewTransition) {
       var n = ++switches;
+      var dir = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : order.indexOf(t) > order.indexOf(tab) ? 1 : -1;
+      document.documentElement.style.setProperty('--tx-dir', dir);
       try {
         $('page').style.viewTransitionName = 'tx-page';
         document.startViewTransition(function () { showTab(t); }).finished.finally(function () {
