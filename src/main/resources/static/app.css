@@ -421,7 +421,10 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
   border-radius: 12px; border: 1px solid rgba(var(--lift), .14); background: rgba(var(--lift), .06); }
 .fkarat .fic { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); }
 .fkarat .ranges { flex: 1; min-width: 0; height: 100%; padding: 0; background: none; border: 0; box-shadow: none; }
+.fkarat .ranges { gap: 0; }
 .fkarat .ranges button { flex: 1; min-width: 0; padding: 0; height: 100%; border-radius: 9px; font-size: 15px; }
+/* Each choice reaches the field's full 44pt height and touches its neighbours, so a thumb never falls between them. */
+.fkarat .ranges button::before { inset: -4px -1px; }
 /* The date's own picker button would squeeze the date in a half-width box: spread it, unseen, over the whole field. */
 .ffield input[type="date"]::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: auto; height: auto; opacity: 0; cursor: pointer; }
 /* 16px or more, or iOS zooms the page into the field. */
