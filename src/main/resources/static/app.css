@@ -375,7 +375,7 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
 
 .buys { list-style: none; margin: 14px 0 0; padding: 0; }
 .buys:empty { display: none; }
-.buyrow { display: grid; grid-template-columns: 1fr auto auto; grid-template-areas: "what paid del" "when move del" "held rate del";
+.buyrow { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "what paid" "when move" "held rate";
   align-items: center; gap: 2px 12px; padding: 11px 0; border-top: 1px solid rgba(var(--lift), .09); }
 /* The row is one button that opens it in the form above; its figures stay plain text drawn over it. */
 .buyrow { position: relative; }
@@ -385,7 +385,8 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
 .bedit:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
 .buyrow.editing .bedit { background: color-mix(in srgb, var(--gold) 12%, transparent); }
 .buyrow > :not(.bedit) { position: relative; pointer-events: none; }
-.buyrow > .bdel { pointer-events: auto; }
+.buyrow.leaving, .buyrow.arriving { overflow: hidden; }
+.buyrow.leaving { pointer-events: none; }
 .bwhat { grid-area: what; display: flex; align-items: center; gap: 8px; }
 .bwhat b { font-size: 17px; font-weight: 800; }
 .kchip { padding: 1px 7px; border-radius: 6px; font-size: 12px; font-weight: 700; color: var(--gold-ink);
@@ -398,13 +399,6 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
 .brate { grid-area: rate; text-align: right; }
 .bmove .gain, .brate .gain { font-size: 13px; padding: 2px 8px; }
 .brate:empty, .bheld:empty { display: none; }
-.bdel { grid-area: del; font: inherit; font-size: 17px; display: inline-grid; place-items: center; min-width: var(--control);
-  height: var(--control); padding: 0 10px; border: 0; border-radius: 12px; background: none; color: var(--faint); cursor: pointer;
-  touch-action: manipulation; transition: background 150ms ease, color 150ms ease; }
-.bdel .ic { margin: 0; top: 0; }
-.bdel:active { background: rgba(var(--lift), .1); }
-.bdel.confirm { font-size: 14px; font-weight: 700; color: #fff; background: var(--down); }
-.bdel:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
 /* The total on the left, the + on the right of the same line: adding a purchase is in view the moment the tab opens. */
 .minehead { display: flex; align-items: flex-start; gap: 12px; }
@@ -451,6 +445,22 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
 .btn.primary { background: var(--gold); border-color: transparent; color: #1B1404; font-weight: 700; }
 .btn.primary:active { background: var(--gold); filter: brightness(.92); }
 .btn:disabled { opacity: .55; }
+/* Delete, only while putting a purchase right: red words, kept apart from Save at the far end. */
+.formbtns .danger { margin-left: auto; color: var(--down); }
+.formbtns .danger[hidden] { display: none; }
+
+/* After a delete: what went and Undo, low on the screen above the version tag, for five seconds (as in Cart). */
+.toast { position: absolute; z-index: 30; left: calc(16px + env(safe-area-inset-left)); right: calc(16px + env(safe-area-inset-right));
+  bottom: calc(76px + env(safe-area-inset-bottom)); max-width: 440px; margin: 0 auto; display: flex; align-items: center; gap: 12px;
+  padding: 6px 6px 6px 16px; border-radius: 14px; background: var(--menu); border: 1px solid rgba(var(--lift), .12);
+  box-shadow: 0 14px 40px var(--shadow); animation: toast-in 220ms cubic-bezier(.2, .8, .2, 1); }
+.toast[hidden] { display: none; }
+.toast .what { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.toast .undo { flex: none; min-height: 44px; font-weight: 800; }
+.toast.closing { animation: toast-out 160ms ease-in forwards; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(12px); } }
+@keyframes toast-out { to { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .toast { animation: none; } .toast.closing { animation: toast-out 1ms forwards; } }
 
 /* The two tabs, as icons. */
 .tabs button { display: inline-grid; place-items: center; min-width: 48px; font-size: 20px; }
@@ -534,7 +544,6 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
     .btn:hover, .links a:hover, .links button:hover { background: rgba(var(--lift), .11); border-color: rgba(var(--lift), .2); }
     .ranges button:hover:not([aria-pressed="true"]) { color: var(--text); background: rgba(var(--lift), .06); }
     .bedit:hover { background: rgba(var(--lift), .05); }
-    .bdel:hover:not(.confirm) { background: rgba(var(--lift), .08); color: var(--text); }
     .btn.primary:hover { background: var(--gold); filter: brightness(1.06); }
 }
 

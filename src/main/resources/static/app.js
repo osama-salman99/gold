@@ -612,8 +612,9 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   var editing = null;               // the id of the purchase being put right, or null for a new one
   var formKarat = 'k21';
   var addKarat = 'k21';             // the karat a new purchase starts on: the last one added, not the last one edited
-  var confirming = null;            // the purchase whose delete button asks to be tapped again
-  var confirmTimer = null;
+  // A purchase just deleted, kept here for five seconds so Undo can bring it back; the server only hears about it when
+  // the time is up, another delete comes, or the app goes to the background (Cart's way).
+  var gone = null;
   var fmtBought = { format: function (iso) { var p = iso.split('-'); return +p[2] + ' ' + MONTHS[+p[1] - 1] + ' ' + p[0]; } };
   function jd(v) { return v.toLocaleString('en-GB', { minimumFractionDigits: 3, maximumFractionDigits: 3 }); }
 
@@ -638,7 +639,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
           var text = JSON.stringify(answer);
           if (text === mineAnswer && mine) { return; }
           mineAnswer = text;
-          mine = answer.purchases || [];
+          mine = (answer.purchases || []).filter(function (p) { return !gone || p.id !== gone.p.id; });
           renderMine();
         });
       })
@@ -671,7 +672,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       }
       return r.json();
     }).then(function (answer) {
-      mine = answer.purchases || [];
+      mine = (answer.purchases || []).filter(function (p) { return !gone || p.id !== gone.p.id; });
       renderMine();
       return true;
     });
@@ -809,6 +810,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     mine.forEach(function (p) {
       var price = priceOf(p.karat);
       var li = document.createElement('li'); li.className = 'buyrow' + (editing === p.id ? ' editing' : '');
+      li.dataset.id = p.id;
       // The whole row is the way to put it right: it opens the form above, filled in with this purchase.
       var edit = document.createElement('button'); edit.type = 'button'; edit.className = 'bedit';
       edit.setAttribute('aria-label', 'Edit ' + p.grams.toFixed(3).replace(/\.?0+$/, '') + ' g ' + KARAT_LABEL[p.karat]
@@ -831,20 +833,6 @@ document.addEventListener('touchstart', function () {}, { passive: true });
         var w = p.grams * price;
         move.appendChild(gainChip(w - p.paid, p.paid, 'Worth ' + jd(w) + ' JD now at ' + jd(price) + ' per gram'));
       }
-      var del = document.createElement('button'); del.type = 'button'; del.className = 'bdel';
-      del.setAttribute('aria-label', 'Delete this purchase');
-      if (confirming === p.id) { del.classList.add('confirm'); del.textContent = 'Delete'; } else { del.appendChild(icon('trash')); }
-      del.onclick = function () {
-        if (confirming !== p.id) {
-          confirming = p.id; clearTimeout(confirmTimer);
-          confirmTimer = setTimeout(function () { confirming = null; renderMine(); }, 3000);
-          renderMine();
-          return;
-        }
-        confirming = null; clearTimeout(confirmTimer);
-        del.disabled = true;
-        send('DELETE', '/api/purchases/' + p.id).catch(function (err) { showProblem(err.message); renderMine(); });
-      };
       // How long you've held it, and the gain or loss spread over those months. A month or more only:
       // a few days' swing stretched to a monthly rate would read as far more than it is.
       var days = daysHeld(p.boughtOn);
@@ -860,7 +848,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
         rate.appendChild(r);
       }
       li.appendChild(what); li.appendChild(cost); li.appendChild(on); li.appendChild(move);
-      li.appendChild(held); li.appendChild(rate); li.appendChild(del);
+      li.appendChild(held); li.appendChild(rate);
       list.appendChild(li);
     });
 
@@ -868,6 +856,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     add.hidden = adding;
     if (!add.firstChild) { add.appendChild(icon('plus')); }
     reveal($('addform'), adding);
+    $('fdelete').hidden = editing === null;
     if (adding) { renderPaidHint(); }   // new prices change the hint too
     document.querySelectorAll('#fkarats button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.k === formKarat)); });
   }
@@ -983,6 +972,84 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     else { $('fgrams').focus(); }
   }
   function closeForm() { adding = false; editing = null; showProblem(null); renderMine(); }
+
+  // Deleting takes the purchase away at once and offers Undo for five seconds, rather than asking first.
+  function deleteLater(id) {
+    flushDelete();
+    var at = -1;
+    mine.forEach(function (m, k) { if (m.id === id) { at = k; } });
+    if (at < 0) { return; }
+    csrfToken().catch(function () {});
+    var p = mine.splice(at, 1)[0];
+    gone = { p: p, at: at, timer: setTimeout(flushDelete, 5000) };
+    var after = glideOut(id);
+    $('toast-what').textContent = 'Deleted ' + p.grams.toFixed(3).replace(/\.?0+$/, '') + ' g ' + KARAT_LABEL[p.karat]
+      + ', ' + fmtBought.format(p.boughtOn);
+    var t = $('toast');
+    t.classList.remove('closing');
+    t.hidden = false;
+    closeForm();
+    after();
+  }
+  // A row that goes folds away and one that comes back unfolds, so the rows below glide instead of jumping. The list is
+  // redrawn whole, so the going row is a copy left in its place while it folds.
+  function glideOut(id) {
+    var list = $('buys'), old = list.querySelector('.buyrow[data-id="' + id + '"]');
+    if (!old) { return function () {}; }
+    var at = [].indexOf.call(list.children, old), ghost = old.cloneNode(true), h = old.offsetHeight;
+    ghost.classList.add('leaving');
+    ghost.removeAttribute('data-id');
+    return function () {
+      list.insertBefore(ghost, list.children[at] || null);
+      var a = ghost.animate(matchMedia('(prefers-reduced-motion: reduce)').matches ? [{ opacity: 1 }, { opacity: 0 }]
+        : [{ height: h + 'px', opacity: 1 }, { height: '0px', opacity: 0, paddingTop: '0px', paddingBottom: '0px' }],
+        { duration: 240, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'forwards' });
+      a.onfinish = function () { ghost.remove(); };
+    };
+  }
+  function glideIn(id) {
+    var li = $('buys').querySelector('.buyrow[data-id="' + id + '"]');
+    if (!li) { return; }
+    var h = li.offsetHeight;
+    li.classList.add('arriving');
+    var a = li.animate(matchMedia('(prefers-reduced-motion: reduce)').matches ? [{ opacity: 0 }, { opacity: 1 }]
+      : [{ height: '0px', opacity: 0, paddingTop: '0px', paddingBottom: '0px' }, { height: h + 'px', opacity: 1 }],
+      { duration: 280, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+    a.onfinish = function () { li.classList.remove('arriving'); };
+  }
+  function flushDelete() {
+    if (!gone) { return; }
+    var g = gone;
+    gone = null;
+    clearTimeout(g.timer);
+    hideToast();
+    send('DELETE', '/api/purchases/' + g.p.id).catch(function (err) {
+      // It is still there: put it back where it was and say why.
+      if (mine && !mine.some(function (m) { return m.id === g.p.id; })) { mine.splice(Math.min(g.at, mine.length), 0, g.p); }
+      renderMine();
+      openForm(g.p);
+      showProblem(err.message);
+    });
+  }
+  function hideToast() {
+    var t = $('toast');
+    if (t.hidden || t.classList.contains('closing')) { return; }
+    t.classList.add('closing');
+    var a = t.getAnimations()[0];
+    function end() { t.hidden = true; t.classList.remove('closing'); }
+    if (a) { a.finished.then(end, end); } else { end(); }
+  }
+  $('undo').addEventListener('click', function () {
+    if (!gone) { return; }
+    var g = gone;
+    gone = null;
+    clearTimeout(g.timer);
+    hideToast();
+    mine.splice(Math.min(g.at, mine.length), 0, g.p);
+    renderMine();
+    glideIn(g.p.id);
+  });
+  $('fdelete').addEventListener('click', function () { if (editing !== null) { deleteLater(editing); } });
   $('addbtn').addEventListener('click', function () { openForm(null); });
   $('fcancel').addEventListener('click', closeForm);
   $('fkarats').addEventListener('click', function (e) {
@@ -1089,7 +1156,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   setInterval(function () { if (!document.hidden) { load(); } }, REFRESH);
   // "31 min ago" moves on between fetches.
   setInterval(function () { if (!document.hidden && data) { var now = clock(); renderPosted(now); renderStatus(now); } }, 20e3);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) { load(); loadMine(); } });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) { flushDelete(); } else { load(); loadMine(); } });
+  window.addEventListener('pagehide', flushDelete);
   load();
   loadMine();
 })();

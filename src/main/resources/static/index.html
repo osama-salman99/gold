@@ -141,6 +141,8 @@
           <div class="formbtns">
             <button class="btn primary" type="submit" id="fsave">Save</button>
             <button class="btn" type="button" id="fcancel">Cancel</button>
+            <!-- Only when putting a purchase right: it goes at once, with Undo for a few seconds. -->
+            <button class="btn danger" type="button" id="fdelete" hidden>Delete</button>
           </div>
         </form>
         <div id="minestats"></div>
@@ -165,6 +167,9 @@
   <form method="dialog"><button class="btn small close" type="submit">Close</button></form>
   <img id="photoimg" alt="The syndicate's price picture as posted">
 </dialog>
+
+<!-- After a delete: what went, and a way to have it back for a few seconds (as in Cart). -->
+<div class="toast" id="toast" role="status" aria-live="polite" hidden><span class="what" id="toast-what"></span><button class="btn undo" id="undo" type="button">Undo</button></div>
 
 <div id="osmosis-ver">@OSMOSIS_VERSION@</div>
 <script src="https://example.test/osmosis-badge.js"></script>
