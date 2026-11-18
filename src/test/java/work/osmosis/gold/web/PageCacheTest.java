@@ -48,4 +48,19 @@ class PageCacheTest {
                     .andExpect(header().string("Cache-Control", Matchers.containsString("no-store")));
         }
     }
+
+    /** Asked for under the running release (dev in a test build), the files may be kept a year; under any other, never. */
+    @Test
+    void thisReleasesFilesAreKeptAndNoOtherAddress() throws Exception {
+        for (String file : new String[] {"/app.css", "/brand.css", "/app.js"}) {
+            mvc.perform(get(file).param("v", "dev").accept(MediaType.ALL))
+                    .andExpect(status().isOk())
+                    .andExpect(header().string("Cache-Control", "public, max-age=31536000, immutable"));
+            mvc.perform(get(file).param("v", "v1").accept(MediaType.ALL))
+                    .andExpect(header().string("Cache-Control", Matchers.containsString("no-store")));
+        }
+        // The prices keep their own rule (checked with the server every time), release or not.
+        mvc.perform(get("/api/prices").param("v", "dev").accept(MediaType.ALL))
+                .andExpect(header().string("Cache-Control", Matchers.not(Matchers.containsString("max-age=31536000"))));
+    }
 }
