@@ -745,8 +745,9 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     panel.hidden = !mine;
     if (!mine) { return; }
 
-    var sum = $('minesum');
+    var sum = $('minesum'), stats = $('minestats');
     sum.textContent = '';
+    stats.textContent = '';
     var paid = 0, worth = 0, grams = 0, priced = true, karats = {};
     mine.forEach(function (p) {
       var price = priceOf(p.karat);
@@ -782,7 +783,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
         bar.appendChild(base); bar.appendChild(diff);
         bar.title = worth >= paid ? 'Gold is what you paid, green what it has gained since'
           : 'Gold is what it is worth now, red what it has lost since';
-        sum.appendChild(bar);
+        stats.appendChild(bar);
       }
 
       var chips = document.createElement('div'); chips.className = 'chips';
@@ -795,7 +796,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
         chips.appendChild(chip('tag', jd(paid / grams) + ' / g', 'What you paid per gram on average'
           + (now === null ? '' : ', against ' + jd(now) + ' to buy today')));
       }
-      sum.appendChild(chips);
+      stats.appendChild(chips);
     }
 
     $('minechart').hidden = !mine.length;
@@ -857,9 +858,26 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var add = $('addbtn');
     add.hidden = adding;
     if (!add.firstChild) { add.appendChild(icon('plus')); }
-    $('addform').hidden = !adding;
+    reveal($('addform'), adding);
     if (adding) { renderPaidHint(); }   // new prices change the hint too
     document.querySelectorAll('#fkarats button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.k === formKarat)); });
+  }
+
+  // The form opens by growing from nothing under the total, and closes the same way, so what sits below it glides
+  // instead of jumping (a fade only for anyone who asks for less motion).
+  function reveal(el, show) {
+    var want = show ? 'in' : 'out';
+    if (el.dataset.going === want || (!el.dataset.going && el.hidden === !show)) { return; }
+    var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.getAnimations().forEach(function (x) { x.cancel(); });
+    if (show) { el.hidden = false; }
+    var h = el.offsetHeight;
+    var frames = still ? [{ opacity: 0 }, { opacity: 1 }]
+      : [{ height: '0px', opacity: 0, marginTop: '0px', paddingTop: '0px' }, { height: h + 'px', opacity: 1 }];
+    if (!show) { frames.reverse(); }
+    el.dataset.going = want;
+    var a = el.animate(frames, { duration: show ? 260 : 200, easing: show ? 'cubic-bezier(.2, .8, .2, 1)' : 'cubic-bezier(.4, 0, 1, 1)' });
+    a.onfinish = function () { if (el.dataset.going === want) { delete el.dataset.going; if (!show) { el.hidden = true; } } };
   }
 
   // A gain or a loss as a coloured pill: arrow, dinars, and the share of what was paid.

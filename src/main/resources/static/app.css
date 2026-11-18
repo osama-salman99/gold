@@ -397,10 +397,18 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
 .bdel.confirm { font-size: 14px; font-weight: 700; color: #fff; background: var(--down); }
 .bdel:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
-.mine .add { margin-top: 12px; justify-content: center; min-width: 48px; height: var(--control); padding: 0; font-size: 20px; }
+/* The total on the left, the + on the right of the same line: adding a purchase is in view the moment the tab opens. */
+.minehead { display: flex; align-items: flex-start; gap: 12px; }
+.minehead #minesum { flex: 1; min-width: 0; }
+.mine .add { flex: none; justify-content: center; width: var(--control); height: var(--control); padding: 0; font-size: 20px;
+  margin-top: calc(34px * 1.1 / 2 - var(--control) / 2); }   /* centred on the total's line */
+.minehead:has(.mineempty) { align-items: center; }
+.minehead:has(.mineempty) .add { margin-top: 0; }
 .mine .add .ic { margin: 0; }
 .mine .add .ic, .btn .ic { top: 0; }
-.addform { margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(var(--lift), .09); }
+/* Under the total, so it sits above the keyboard; it grows open and shut (app.js reveal). */
+.addform { margin-top: 14px; padding: 14px 0; border-block: 1px solid rgba(var(--lift), .09); }
+.addform[data-going] { overflow: hidden; }
 .addform[hidden], .mine .add[hidden] { display: none; }
 .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 /* Each field is labelled by an icon: inside the box for the inputs, beside the pills for the karat. */
