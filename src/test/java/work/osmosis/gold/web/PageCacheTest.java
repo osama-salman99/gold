@@ -49,18 +49,22 @@ class PageCacheTest {
         }
     }
 
-    /** Asked for under the running release (dev in a test build), the files may be kept a year; under any other, never. */
+    /** Asked for under the running release (dev locally, v72 say on the build server), the files may be kept a year; under any other, never. */
     @Test
     void thisReleasesFilesAreKeptAndNoOtherAddress() throws Exception {
+        String release;
+        try (java.io.InputStream in = PageCacheTest.class.getResourceAsStream("/osmosis-version")) {
+            release = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).trim();
+        }
         for (String file : new String[] {"/app.css", "/brand.css", "/app.js"}) {
-            mvc.perform(get(file).param("v", "dev").accept(MediaType.ALL))
+            mvc.perform(get(file).param("v", release).accept(MediaType.ALL))
                     .andExpect(status().isOk())
                     .andExpect(header().string("Cache-Control", "public, max-age=31536000, immutable"));
-            mvc.perform(get(file).param("v", "v1").accept(MediaType.ALL))
+            mvc.perform(get(file).param("v", release + "-old").accept(MediaType.ALL))
                     .andExpect(header().string("Cache-Control", Matchers.containsString("no-store")));
         }
         // The prices keep their own rule (checked with the server every time), release or not.
-        mvc.perform(get("/api/prices").param("v", "dev").accept(MediaType.ALL))
+        mvc.perform(get("/api/prices").param("v", release).accept(MediaType.ALL))
                 .andExpect(header().string("Cache-Control", Matchers.not(Matchers.containsString("max-age=31536000"))));
     }
 }
