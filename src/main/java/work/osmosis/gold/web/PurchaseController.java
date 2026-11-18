@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
@@ -57,6 +58,25 @@ public class PurchaseController {
     @PostMapping("/api/purchases")
     @RequiresPrivilege("gold:edit")
     public ResponseEntity<Map<String, Object>> add(@RequestBody NewPurchase p) {
+        LocalDate on = checked(p);
+        repo.save(new Purchase(on, p.karat(), scale3(p.grams()), scale3(p.paid()), Instant.now()));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(body());
+    }
+
+    /** A purchase typed wrong is put right in place, with the same checks as a new one. */
+    @PutMapping("/api/purchases/{id}")
+    @RequiresPrivilege("gold:edit")
+    public ResponseEntity<Map<String, Object>> correct(@PathVariable long id, @RequestBody NewPurchase p) {
+        Purchase found = repo.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "That purchase is gone. Reload the page."));
+        LocalDate on = checked(p);
+        found.correct(on, p.karat(), scale3(p.grams()), scale3(p.paid()));
+        repo.save(found);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(body());
+    }
+
+    /** The day it was bought, once everything typed has passed the checks; refused with words the page shows. */
+    private static LocalDate checked(NewPurchase p) {
         if (p.karat() == null || !KARATS.contains(p.karat())) {
             throw bad("Choose 24K, 21K or 18K.");
         }
@@ -71,8 +91,7 @@ public class PurchaseController {
         if (on.isAfter(today)) {
             throw bad("The day you bought it can't be in the future.");
         }
-        repo.save(new Purchase(on, p.karat(), scale3(p.grams()), scale3(p.paid()), Instant.now()));
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(body());
+        return on;
     }
 
     @DeleteMapping("/api/purchases/{id}")

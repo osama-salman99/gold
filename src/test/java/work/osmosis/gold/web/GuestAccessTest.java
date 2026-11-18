@@ -7,6 +7,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -141,7 +142,13 @@ class GuestAccessTest {
     }
 
     @Test
-    void aViewerCannotAddOrDelete() throws Exception {
+    void aViewerCannotAddCorrectOrDelete() throws Exception {
+        mvc.perform(put("/api/purchases/" + bought).cookie(TestCookies.guest("viewer")).with(csrf())
+                        .accept(MediaType.APPLICATION_JSON).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"karat\":\"k18\",\"grams\":1,\"paid\":1}"))
+                .andExpect(status().isForbidden())
+                .andExpect(content().json("{\"error\":\"forbidden\"}", JsonCompareMode.STRICT));
+        assertThat(purchases.findAll()).extracting(Purchase::getKarat).containsExactly("k21");
         mvc.perform(post("/api/purchases").cookie(TestCookies.guest("viewer")).with(csrf())
                         .accept(MediaType.APPLICATION_JSON).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"karat\":\"k21\",\"grams\":10,\"paid\":800}"))

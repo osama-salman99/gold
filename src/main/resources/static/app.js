@@ -608,8 +608,10 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   var KARAT_LABEL = { k24: '24K', k21: '21K', k18: '18K' };
   var mine = null;                  // your purchases, newest first; null until /api/purchases has answered
   var csrf = null;
-  var adding = false;
+  var adding = false;               // the form is open: for a new purchase, or for the one in editing
+  var editing = null;               // the id of the purchase being put right, or null for a new one
   var formKarat = 'k21';
+  var addKarat = 'k21';             // the karat a new purchase starts on: the last one added, not the last one edited
   var confirming = null;            // the purchase whose delete button asks to be tapped again
   var confirmTimer = null;
   var fmtBought = { format: function (iso) { var p = iso.split('-'); return +p[2] + ' ' + MONTHS[+p[1] - 1] + ' ' + p[0]; } };
@@ -806,7 +808,14 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     list.textContent = '';
     mine.forEach(function (p) {
       var price = priceOf(p.karat);
-      var li = document.createElement('li'); li.className = 'buyrow';
+      var li = document.createElement('li'); li.className = 'buyrow' + (editing === p.id ? ' editing' : '');
+      // The whole row is the way to put it right: it opens the form above, filled in with this purchase.
+      var edit = document.createElement('button'); edit.type = 'button'; edit.className = 'bedit';
+      edit.setAttribute('aria-label', 'Edit ' + p.grams.toFixed(3).replace(/\.?0+$/, '') + ' g ' + KARAT_LABEL[p.karat]
+        + ' bought ' + fmtBought.format(p.boughtOn));
+      edit.title = 'Edit';
+      edit.onclick = function () { openForm(p); };
+      li.appendChild(edit);
       var what = document.createElement('div'); what.className = 'bwhat';
       var g = document.createElement('b'); g.textContent = p.grams.toFixed(3).replace(/\.?0+$/, '') + ' g';
       var k = document.createElement('span'); k.className = 'kchip'; k.textContent = KARAT_LABEL[p.karat];
@@ -958,16 +967,24 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   // The form's fields are labelled by icons; the words stay for screen readers and as the hover line.
   document.querySelectorAll('.addform .fic').forEach(function (f) { f.appendChild(icon(f.dataset.ic)); });
-  $('addbtn').addEventListener('click', function () {
+  // The form, empty for a new purchase or filled with one to put right. Typing starts at once for a new one; an edit
+  // scrolls up to the form and waits, since the slip may be in the day or the karat rather than a number.
+  function openForm(p) {
     adding = true;
-    $('fgrams').value = ''; $('fpaid').value = '';
-    $('fdate').value = today(); $('fdate').max = today();
+    editing = p ? p.id : null;
+    $('fgrams').value = p ? String(p.grams) : '';
+    $('fpaid').value = p ? String(p.paid) : '';
+    $('fdate').value = p ? p.boughtOn : today(); $('fdate').max = today();
+    formKarat = p ? p.karat : addKarat;
     showProblem(null);
     renderPerGram();
     renderMine();
-    $('fgrams').focus();
-  });
-  $('fcancel').addEventListener('click', function () { adding = false; showProblem(null); renderMine(); });
+    if (p) { $('page').scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+    else { $('fgrams').focus(); }
+  }
+  function closeForm() { adding = false; editing = null; showProblem(null); renderMine(); }
+  $('addbtn').addEventListener('click', function () { openForm(null); });
+  $('fcancel').addEventListener('click', closeForm);
   $('fkarats').addEventListener('click', function (e) {
     var b = e.target.closest('button');
     if (b) { formKarat = b.dataset.k; renderPerGram(); renderMine(); }
@@ -981,8 +998,10 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     if (!p) { showProblem('Enter what you paid in dinars.'); $('fpaid').focus(); return; }
     var save = $('fsave');
     save.disabled = true;
-    send('POST', '/api/purchases', { boughtOn: $('fdate').value || null, karat: formKarat, grams: g, paid: p })
-      .then(function () { adding = false; showProblem(null); renderMine(); })
+    var body = { boughtOn: $('fdate').value || null, karat: formKarat, grams: g, paid: p };
+    if (editing === null) { addKarat = formKarat; }
+    (editing === null ? send('POST', '/api/purchases', body) : send('PUT', '/api/purchases/' + editing, body))
+      .then(closeForm)
       .catch(function (err) { showProblem(err.message); })
       .then(function () { save.disabled = false; });
   });

@@ -48,6 +48,14 @@ public class Purchase {
         this.addedAt = addedAt;
     }
 
+    /** A corrected purchase keeps its place: only what was typed changes, not when it was added. */
+    public void correct(LocalDate boughtOn, String karat, BigDecimal grams, BigDecimal paid) {
+        this.boughtOn = boughtOn;
+        this.karat = karat;
+        this.grams = grams;
+        this.paid = paid;
+    }
+
     public Long getId() { return id; }
     public LocalDate getBoughtOn() { return boughtOn; }
     public String getKarat() { return karat; }

@@ -7,6 +7,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -72,6 +73,9 @@ class PurchaseApiTest {
                         .content("{\"karat\":\"k21\",\"grams\":10,\"paid\":800}"))
                 .andExpect(status().isFound());
         mvc.perform(delete("/api/purchases/1").with(csrf())).andExpect(status().isFound());
+        mvc.perform(put("/api/purchases/1").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"karat\":\"k21\",\"grams\":10,\"paid\":800}"))
+                .andExpect(status().isFound());
         mvc.perform(get("/mine")).andExpect(status().isFound())
                 .andExpect(header().string("Location", startsWith("https://auth.example.test/")));
         mvc.perform(get("/api/purchases").cookie(new Cookie(SsoCookie.NAME, "forged"))).andExpect(status().isFound());
@@ -100,6 +104,30 @@ class PurchaseApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.purchases", hasSize(1)))
                 .andExpect(jsonPath("$.purchases[0].boughtOn").value("2025-01-01"));
+    }
+
+    @Test
+    void correctsAPurchaseInPlace() throws Exception {
+        mvc.perform(json(post("/api/purchases"), "{\"boughtOn\":\"2025-03-01\",\"karat\":\"k21\",\"grams\":10,\"paid\":600}"))
+                .andExpect(status().isOk());
+        String body = mvc.perform(json(post("/api/purchases"), "{\"boughtOn\":\"2026-01-15\",\"karat\":\"k21\",\"grams\":5,\"paid\":400}"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        long id = com.jayway.jsonpath.JsonPath.<Number>read(body, "$.purchases[0].id").longValue();
+
+        // 5 g was meant to be 5.5 g of 18K, bought a day earlier: the same purchase, corrected.
+        mvc.perform(json(put("/api/purchases/" + id), "{\"boughtOn\":\"2026-01-14\",\"karat\":\"k18\",\"grams\":\"5.5\",\"paid\":400}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.purchases", hasSize(2)))
+                .andExpect(jsonPath("$.purchases[0].id").value(id))
+                .andExpect(jsonPath("$.purchases[0].boughtOn").value("2026-01-14"))
+                .andExpect(jsonPath("$.purchases[0].karat").value("k18"))
+                .andExpect(jsonPath("$.purchases[0].grams").value(5.5));
+        // The same checks as a new purchase, and nothing changes when one fails.
+        mvc.perform(json(put("/api/purchases/" + id), "{\"karat\":\"k21\",\"grams\":0,\"paid\":400}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/api/purchases").cookie(SIGNED_IN)).andExpect(jsonPath("$.purchases[0].grams").value(5.5));
+        mvc.perform(json(put("/api/purchases/999999"), "{\"karat\":\"k21\",\"grams\":1,\"paid\":80}"))
+                .andExpect(status().isNotFound());
     }
 
     @Test

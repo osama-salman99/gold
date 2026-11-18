@@ -37,6 +37,7 @@ class EveryEndpointDeclaresAPrivilegeTest {
             "GET /api/image/{id}", "public",
             "GET /api/purchases", "gold:view",
             "POST /api/purchases", "gold:edit",
+            "PUT /api/purchases/{id}", "gold:edit",
             "DELETE /api/purchases/{id}", "gold:edit",
             "GET /api/csrf", "gold:*",
             "GET /mine", "gold:*");
