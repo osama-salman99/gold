@@ -73,9 +73,17 @@ gold:
   data-dir: data
   check:
     # Amman time. The day and night intervals can differ, since the Syndicate posts during the shop day.
-    # Facebook sends the server to its login page for hours at a time; every 2 and every 10 minutes fared about
-    # the same, so it asks only every 2 hours, day and night.
+    # Facebook sent the server itself to its login page for hours at a time, so outside the posting times it asks
+    # only every 2 hours, day and night.
     day-start: "07:00"
     day-end: "23:00"
     day-every: 2h
     night-every: 2h
+    # The Syndicate posts at about 10:00 and 17:00 (275 of 277 posts from June to November 2026 came in the hour
+    # after). From 5 minutes before each until 75 minutes after, Gold asks every 5 minutes until that post is in,
+    # usually one to three extra checks, so a new price shows within minutes instead of up to 2 hours late. After a
+    # failed check it keeps the 2-hour pace until one succeeds.
+    posts-at: "10:00,17:00"
+    watch-before: 5m
+    watch-after: 75m
+    watch-every: 5m

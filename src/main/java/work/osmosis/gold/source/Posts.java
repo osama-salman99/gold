@@ -45,6 +45,11 @@ public class Posts {
         return repo.existsById(id) || (photoId != null && repo.existsByPhotoId(photoId));
     }
 
+    /** When the newest post on record was made, if there is one. */
+    public Optional<Instant> newest() {
+        return repo.findTopByOrderByPostedAtDesc().map(PricePost::getPostedAt);
+    }
+
     /** Keeps the picture and whatever prices can safely be read from it. Returns the post, with or without prices. */
     @Transactional
     public PricePost add(String id, String photoId, Instant postedAt, byte[] picture) throws IOException {
