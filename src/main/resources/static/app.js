@@ -664,16 +664,24 @@ document.addEventListener('touchstart', function () {}, { passive: true });
           mineWhy = null;
           mine = (answer.purchases || []).filter(function (p) { return !gone || p.id !== gone.p.id; });
           renderMine();
+          restoreDraft();
         });
       })
       // Offline or the server down: what is shown stays; with nothing shown yet, the card says so and offers a retry.
       .catch(function () { if (!mine) { closeLocket('unreachable'); } });
   }
 
+  // Why a change did not reach the server, in words; a sign-out also keeps what was typed (see keepDraft).
+  var UNREACHABLE = "Can't reach Gold's server, so nothing was saved. Try again in a moment.";
+  function signedOut() { var e = new Error('Signed out, so this was not saved yet. Sign in and it will be here.'); e.signedOut = true; return e; }
   function csrfToken(force) {
     if (csrf && !force) { return Promise.resolve(csrf); }
     return fetch('/api/csrf', { credentials: 'same-origin', redirect: 'manual' })
-      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('Signed out? Reload the page.')); })
+      .catch(function () { throw new Error(UNREACHABLE); })
+      .then(function (r) {
+        if (r.ok) { return r.json(); }
+        throw r.type === 'opaqueredirect' || r.status === 0 || r.status === 302 ? signedOut() : new Error(UNREACHABLE);
+      })
       .then(function (token) { csrf = token; return token; });
   }
 
@@ -684,11 +692,11 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       headers[token.headerName] = token.token;
       if (body !== undefined) { headers['Content-Type'] = 'application/json'; }
       return fetch(path, { method: method, credentials: 'same-origin', redirect: 'manual', headers: headers,
-        body: body === undefined ? undefined : JSON.stringify(body) });
+        body: body === undefined ? undefined : JSON.stringify(body) }).catch(function () { throw new Error(UNREACHABLE); });
     }).then(function (r) {
       // The token lives in one copy of the server; after a deploy the other copy asks for a fresh one.
       if (r.status === 403 && !retry) { return send(method, path, body, true); }
-      if (r.type === 'opaqueredirect' || r.status === 0) { throw new Error('Signed out. Reload the page to sign in again.'); }
+      if (r.type === 'opaqueredirect' || r.status === 0) { throw signedOut(); }
       if (!r.ok) {
         return r.json().catch(function () { return {}; }).then(function (e) {
           throw new Error(e.message || (r.status === 403 ? 'This account can only look at the locket, not change it.'
@@ -967,10 +975,39 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       .formatToParts(Date.now()).forEach(function (x) { o[x.type] = x.value; });
     return o.year + '-' + o.month + '-' + o.day;
   }
-  function showProblem(text) {
+  // A sign-out adds the way back in, after the words.
+  function showProblem(text, signIn) {
     var el = $('problem');
     el.textContent = text || '';
+    if (text && signIn) {
+      var a = document.createElement('a'); a.href = '/mine'; a.className = 'signin'; a.textContent = 'Sign in';
+      el.appendChild(document.createTextNode(' ')); el.appendChild(a);
+    }
     el.hidden = !text;
+  }
+  // What was typed when a save found you signed out, kept on this phone for an hour, so signing in brings it back to
+  // the form instead of losing it. Taken (and cleared) the first time the locket opens after.
+  var DRAFT = 'gold-draft';
+  function keepDraft() {
+    try {
+      localStorage.setItem(DRAFT, JSON.stringify({ at: Date.now(), editing: editing, grams: $('fgrams').value,
+        paid: $('fpaid').value, date: $('fdate').value, karat: formKarat }));
+    } catch (e) { /* private mode: nothing kept */ }
+  }
+  function restoreDraft() {
+    var d = null;
+    try { d = JSON.parse(localStorage.getItem(DRAFT) || 'null'); localStorage.removeItem(DRAFT); } catch (e) { return; }
+    if (!d || Date.now() - d.at > 36e5 || !canEdit || adding) { return; }
+    var p = null;
+    if (d.editing !== null) {
+      mine.forEach(function (m) { if (m.id === d.editing) { p = m; } });
+      if (!p) { return; }   // deleted meanwhile: nothing left to put right
+    }
+    openForm(p);
+    $('fgrams').value = d.grams; $('fpaid').value = d.paid; $('fdate').value = d.date;
+    if (KARAT_LABEL[d.karat]) { formKarat = d.karat; }
+    renderPerGram();
+    renderMine();
   }
   // The paid box's hint is what the grams typed (10 until then) would cost at today's buy price for the karat.
   function renderPaidHint() {
@@ -1064,7 +1101,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       if (mine && !mine.some(function (m) { return m.id === g.p.id; })) { mine.splice(Math.min(g.at, mine.length), 0, g.p); }
       renderMine();
       openForm(g.p);
-      showProblem(err.message);
+      showProblem(err.message, err.signedOut);
     });
   }
   function hideToast() {
@@ -1110,7 +1147,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     if (editing === null) { addKarat = formKarat; }
     (editing === null ? send('POST', '/api/purchases', body) : send('PUT', '/api/purchases/' + editing, body))
       .then(closeForm)
-      .catch(function (err) { showProblem(err.message); })
+      .catch(function (err) { if (err.signedOut) { keepDraft(); } showProblem(err.message, err.signedOut); })
       .then(function () { save.disabled = false; });
   });
 

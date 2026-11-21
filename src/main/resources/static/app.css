@@ -441,6 +441,8 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
 .pergram .ago { margin-left: .6em; opacity: .75; }
 .problem { margin: 6px 0 0; font-size: 14px; font-weight: 600; color: var(--down); }
 .problem[hidden] { display: none; }
+/* The way back in after a sign-out: a link that is easy to hit, in the page's gold. */
+.problem .signin { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; color: var(--gold-ink); }
 .formbtns { display: flex; gap: 8px; margin-top: 12px; }
 .btn.primary { background: var(--gold); border-color: transparent; color: #1B1404; font-weight: 700; }
 .btn.primary:active { background: var(--gold); filter: brightness(.92); }
