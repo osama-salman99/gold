@@ -15,6 +15,10 @@ spring:
       ddl-auto: update
     open-in-view: false
   web:
+    error:
+      # A refused purchase says why ("Enter how many grams you bought.") and the page shows it. Spring Boot 4 reads
+      # this here; the old server.error.include-message is ignored, so the page only said "That did not save (400)".
+      include-message: always
     resources:
       cache:
         cachecontrol:
@@ -28,9 +32,6 @@ server:
   address: 127.0.0.1
   # Caddy terminates TLS; honour X-Forwarded-* so redirects use the external https host.
   forward-headers-strategy: framework
-  error:
-    # A refused purchase says why ("Enter how many grams you bought.") and the page shows it.
-    include-message: always
 
 management:
   server:
