@@ -514,6 +514,10 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
 .lockedtext { margin: 0 0 14px; font-size: 16px; color: var(--soft); }
 .lockedtext .ic { top: .1em; margin-right: .45em; color: var(--gold-ink); }
 .locked .btn.primary { display: inline-flex; align-items: center; text-decoration: none; }
+.locked .btn[hidden], .mineghost[hidden] { display: none; }
+/* The faint top line waits a moment, so an answer that comes quickly never shows it at all. */
+.mineghost { animation: mineghost .2s .3s both; }
+@keyframes mineghost { from { opacity: 0; } }
 .locketview[hidden], .layout[hidden] { display: none; }
 .locketview { padding-top: 8px; }
 

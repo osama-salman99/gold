@@ -629,21 +629,28 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   }
 
   var mineAnswer = null;   // the server's last answer, as text
+  // Why the locket is closed, when it is: 'out' (signed out), 'noaccess' (signed in, but this account has no Gold), or
+  // 'unreachable' (the server did not answer before anything was shown).
+  var mineWhy = null;
+  function closeLocket(why) { mine = false; mineWhy = why; renderMine(); }
   function loadMine() {
     return fetch('/api/purchases', { cache: 'no-store', credentials: 'same-origin', redirect: 'manual' })
       .then(function (r) {
-        if (r.type === 'opaqueredirect' || r.status === 0 || r.status === 302 || r.status === 403) { mine = false; renderMine(); return; }
-        if (!r.ok) { return; }
+        if (r.type === 'opaqueredirect' || r.status === 0 || r.status === 302) { closeLocket('out'); return; }
+        if (r.status === 403) { closeLocket('noaccess'); return; }
+        if (!r.ok) { throw new Error('unreachable'); }
         return r.json().then(function (answer) {
           // Coming back to the app asks again; an unchanged answer keeps the list as drawn, so nothing flickers.
           var text = JSON.stringify(answer);
           if (text === mineAnswer && mine) { return; }
           mineAnswer = text;
+          mineWhy = null;
           mine = (answer.purchases || []).filter(function (p) { return !gone || p.id !== gone.p.id; });
           renderMine();
         });
       })
-      .catch(function () { /* offline: keep what is shown */ });
+      // Offline or the server down: what is shown stays; with nothing shown yet, the card says so and offers a retry.
+      .catch(function () { if (!mine) { closeLocket('unreachable'); } });
   }
 
   function csrfToken(force) {
@@ -743,8 +750,17 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   function renderMine() {
     var panel = $('mine'), locked = $('locked');
+    $('mineghost').hidden = mine !== null;
     locked.hidden = mine !== false;
-    if (!locked.querySelector('.ic')) { $('lockedtext').prepend(icon('lock')); }
+    if (mine === false && locked.dataset.why !== mineWhy) {
+      locked.dataset.why = mineWhy;
+      var lt = $('lockedtext');
+      lt.textContent = mineWhy === 'noaccess' ? "This account can't open a locket here. Ask the owner for access."
+        : mineWhy === 'unreachable' ? "Can't reach Gold's server to open your locket." : 'Sign in to open your locket.';
+      lt.prepend(icon(mineWhy === 'unreachable' ? 'warn' : 'lock'));
+      $('lockedin').hidden = mineWhy !== 'out';
+      $('lockedretry').hidden = mineWhy !== 'unreachable';
+    }
     panel.hidden = !mine;
     if (!mine) { return; }
 
@@ -1051,6 +1067,11 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   });
   $('fdelete').addEventListener('click', function () { if (editing !== null) { deleteLater(editing); } });
   $('addbtn').addEventListener('click', function () { openForm(null); });
+  $('lockedretry').addEventListener('click', function () {
+    var b = $('lockedretry');
+    b.disabled = true;
+    loadMine().finally(function () { b.disabled = false; });
+  });
   $('fcancel').addEventListener('click', closeForm);
   $('fkarats').addEventListener('click', function (e) {
     var b = e.target.closest('button');
@@ -1153,7 +1174,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   // ── keeping it current ──
 
   // Every minute while the page is in view; at once on coming back to it (the phone's app switcher).
-  setInterval(function () { if (!document.hidden) { load(); } }, REFRESH);
+  setInterval(function () { if (!document.hidden) { load(); if (mineWhy === 'unreachable') { loadMine(); } } }, REFRESH);
   // "31 min ago" moves on between fetches.
   setInterval(function () { if (!document.hidden && data) { var now = clock(); renderPosted(now); renderStatus(now); } }, 20e3);
   document.addEventListener('visibilitychange', function () { if (document.hidden) { flushDelete(); } else { load(); loadMine(); } });

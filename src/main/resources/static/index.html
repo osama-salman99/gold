@@ -111,9 +111,14 @@
 
     <!-- The gold you own. Personal, so behind the login: signed out, only a card that signs you in. -->
     <div class="locketview" id="locketview" hidden>
+      <!-- Until the server answers: the locket's top line, faint, so a slow answer is not a blank page. -->
+      <section class="panel mine mineghost" id="mineghost" aria-hidden="true">
+        <span class="ghost"><i class="g" style="--w:150px;--h:30px;margin:3px 0 8px"></i><i class="g" style="--w:210px;--h:14px"></i></span>
+      </section>
       <section class="panel locked" id="locked" hidden>
         <p class="lockedtext" id="lockedtext">Sign in to open your locket.</p>
-        <a class="btn primary" href="/mine">Sign in</a>
+        <a class="btn primary" id="lockedin" href="/mine">Sign in</a>
+        <button class="btn primary" id="lockedretry" type="button" hidden>Try again</button>
       </section>
 
       <section class="panel mine" id="mine" aria-labelledby="minetitle" hidden>
