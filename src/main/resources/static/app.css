@@ -573,6 +573,9 @@ dialog.closing, dialog.closing::backdrop { animation: photo-fade 170ms ease-in r
 @keyframes photo-fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { dialog[open] { animation-name: photo-fade; } }
 dialog form { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+/* Close is drawn small over the picture but takes a full 44pt tap. */
+dialog .close { position: relative; }
+dialog .close::before { content: ""; position: absolute; inset: -6px -2px -5px; }
 dialog img { display: block; max-width: 100%; max-height: calc(88vh - 70px); border-radius: 10px; margin: 0 auto; }
 
 /* ── wide screens: the price on the left, a bigger chart on the right ── */
