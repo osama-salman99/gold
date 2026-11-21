@@ -633,13 +633,30 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   // 'unreachable' (the server did not answer before anything was shown).
   var mineWhy = null;
   function closeLocket(why) { mine = false; mineWhy = why; renderMine(); }
+  // Whether this account may change the purchases (gold:edit) or only see them (gold:view), from the login service.
+  // Asked once, beside the first list; until it answers, or if it can't, the controls show and the server decides.
+  var canEdit = true, accessAsked = null;
+  function loadAccess() {
+    if (!accessAsked) {
+      accessAsked = fetch('/osmosis/me', { credentials: 'same-origin', redirect: 'manual', cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (me) {
+          if (!me) { accessAsked = null; return; }
+          var held = me.privileges || [];
+          canEdit = me.owner === true || ['*', 'gold:*', 'gold:edit'].some(function (x) { return held.indexOf(x) >= 0; });
+        })
+        .catch(function () { accessAsked = null; });
+    }
+    return accessAsked;
+  }
   function loadMine() {
     return fetch('/api/purchases', { cache: 'no-store', credentials: 'same-origin', redirect: 'manual' })
       .then(function (r) {
         if (r.type === 'opaqueredirect' || r.status === 0 || r.status === 302) { closeLocket('out'); return; }
         if (r.status === 403) { closeLocket('noaccess'); return; }
         if (!r.ok) { throw new Error('unreachable'); }
-        return r.json().then(function (answer) {
+        return Promise.all([r.json(), loadAccess()]).then(function (got) {
+          var answer = got[0];
           // Coming back to the app asks again; an unchanged answer keeps the list as drawn, so nothing flickers.
           var text = JSON.stringify(answer);
           if (text === mineAnswer && mine) { return; }
@@ -674,7 +691,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       if (r.type === 'opaqueredirect' || r.status === 0) { throw new Error('Signed out. Reload the page to sign in again.'); }
       if (!r.ok) {
         return r.json().catch(function () { return {}; }).then(function (e) {
-          throw new Error(e.message || 'That did not save (' + r.status + ').');
+          throw new Error(e.message || (r.status === 403 ? 'This account can only look at the locket, not change it.'
+            : 'That did not save (' + r.status + ').'));
         });
       }
       return r.json();
@@ -779,7 +797,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     if (!mine.length) {
       var e = document.createElement('p'); e.className = 'mineempty';
       e.appendChild(icon('scale'));
-      e.appendChild(document.createTextNode('Add the gold you bought to see what it sells for today.'));
+      e.appendChild(document.createTextNode(canEdit ? 'Add the gold you bought to see what it sells for today.'
+        : 'Nothing in the locket yet.'));
       sum.appendChild(e);
     } else {
       // What it would sell for now, big, with the gain or loss against what you paid beside it.
@@ -829,6 +848,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       li.dataset.id = p.id;
       // The whole row is the way to put it right: it opens the form above, filled in with this purchase.
       var edit = document.createElement('button'); edit.type = 'button'; edit.className = 'bedit';
+      edit.hidden = !canEdit;
       edit.setAttribute('aria-label', 'Edit ' + p.grams.toFixed(3).replace(/\.?0+$/, '') + ' g ' + KARAT_LABEL[p.karat]
         + ' bought ' + fmtBought.format(p.boughtOn));
       edit.title = 'Edit';
@@ -869,7 +889,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     });
 
     var add = $('addbtn');
-    add.hidden = adding;
+    add.hidden = adding || !canEdit;
     if (!add.firstChild) { add.appendChild(icon('plus')); }
     reveal($('addform'), adding);
     $('fdelete').hidden = editing === null;
