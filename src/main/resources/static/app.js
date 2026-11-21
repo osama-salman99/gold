@@ -706,7 +706,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
         body: body === undefined ? undefined : JSON.stringify(body) }).catch(function () { throw new Error(UNREACHABLE); });
     }).then(function (r) {
       // The token lives in one copy of the server; after a deploy the other copy asks for a fresh one.
-      if (r.status === 403 && !retry) { return send(method, path, body, true); }
+      if (r.status === 403 && !retry) { return { again: true }; }
       if (r.type === 'opaqueredirect' || r.status === 0) { throw signedOut(); }
       if (!r.ok) {
         return r.json().catch(function () { return {}; }).then(function (e) {
@@ -716,6 +716,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       }
       return r.json();
     }).then(function (answer) {
+      // The second try draws the purchases itself; drawing its "true" again here emptied the list.
+      if (answer.again) { return send(method, path, body, true); }
       mine = (answer.purchases || []).filter(function (p) { return !gone || p.id !== gone.p.id; });
       renderMine();
       return true;
