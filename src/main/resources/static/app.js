@@ -1156,8 +1156,13 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     save.disabled = true;
     var body = { boughtOn: $('fdate').value || null, karat: formKarat, grams: g, paid: p };
     if (editing === null) { addKarat = formKarat; }
+    var before = (mine || []).map(function (m) { return m.id; });
     (editing === null ? send('POST', '/api/purchases', body) : send('PUT', '/api/purchases/' + editing, body))
-      .then(closeForm)
+      .then(function () {
+        closeForm();
+        // A new purchase unfolds into its place, as one brought back by Undo does, rather than appearing at once.
+        (mine || []).forEach(function (m) { if (before.indexOf(m.id) < 0) { glideIn(m.id); } });
+      })
       .catch(function (err) { if (err.signedOut) { keepDraft(); } showProblem(err.message, err.signedOut); })
       .then(function () { save.disabled = false; });
   });
