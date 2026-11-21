@@ -123,6 +123,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   // The version tag of the prices last drawn. While it stays the same the server answers "not modified" and the
   // browser hands back its stored copy, which still carries the old clock: nothing is parsed or redrawn then.
   var shownTag = null;
+  // Never answered yet: ask again soon (3 s, then 6, 12... up to the minute) rather than leave an empty page for a minute.
+  var firstRetry = 3000, firstTimer = null;
 
   function load() {
     // The first ask after opening skips the stored copy, so the clock it carries is always fresh.
@@ -145,7 +147,14 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       .catch(function () {
         offline = true;
         // Never answered at all: the faint shapes give way to the empty page and its warning.
-        if (!data) { document.querySelectorAll('.ghost').forEach(function (g) { g.remove(); }); renderHero(clock()); }
+        if (!data) {
+          document.querySelectorAll('.ghost').forEach(function (g) { g.remove(); });
+          renderHero(clock());
+          drawChart(priceChart);
+          clearTimeout(firstTimer);
+          firstTimer = setTimeout(load, firstRetry);
+          firstRetry = Math.min(firstRetry * 2, REFRESH);
+        }
         renderStatus(clock());
       });
   }
@@ -209,7 +218,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       w.className = 'whole';
       w.textContent = '–';
       price.appendChild(w);
-      $('posted').textContent = 'No price yet';
+      $('posted').textContent = offline ? "Can't reach Gold's server yet" : 'No price yet';
       $('buy').textContent = '–';
       ['movepost', 'moveday'].forEach(function (id) { $(id).hidden = true; });
       return;
@@ -534,7 +543,9 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   var priceChart = makeChart({
     box: $('chart'), ranges: $('ranges'), sum: $('chartsum'), range: 7, marks: true,
     points: function () { return posts.map(function (p) { return { t: p.t, v: val(p), post: p }; }); },
-    empty: function (pts) { return pts.length ? 'The chart starts with the next post.' : 'No prices yet.'; },
+    empty: function (pts) {
+      return pts.length ? 'The chart starts with the next post.' : offline ? "Prices show as soon as Gold's server answers." : 'No prices yet.';
+    },
     minSpan: function () { return .2; },
     markText: n3,
     // The change over the window.
