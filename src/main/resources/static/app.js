@@ -661,6 +661,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     return accessAsked;
   }
   function loadMine() {
+    // Who you are is asked at the same time as your purchases, not after them, so the card fills one answer sooner.
+    loadAccess();
     return fetch('/api/purchases', { cache: 'no-store', credentials: 'same-origin', redirect: 'manual' })
       .then(function (r) {
         if (r.type === 'opaqueredirect' || r.status === 0 || r.status === 302) { closeLocket('out'); return; }
