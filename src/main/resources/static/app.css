@@ -274,14 +274,13 @@ h1 .logo { height: calc(.85em * 64 / 56); aspect-ratio: 1; margin-inline: calc(.
 }
 .bubble[hidden] { display: none; }
 
-/* ── panels ── glass sheets for your gold and the chart. */
+/* ── panels ── glass sheets for your gold and the chart. No blur behind them: the field under them is already
+   blurred, and a blurred layer under content costs the phone a redraw on every frame of the drifting light. */
 .panel {
     position: relative;
     border-radius: 20px;
     background: var(--glass);
     border: 1px solid var(--glass-edge);
-    -webkit-backdrop-filter: blur(18px) saturate(140%);
-    backdrop-filter: blur(18px) saturate(140%);
     padding: 16px 16px 12px;
     margin-bottom: 12px;
 }
