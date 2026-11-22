@@ -52,8 +52,17 @@ class CachePolicyConfig {
         return "/".equals(path) || "/index.html".equals(path);
     }
 
-    /** The files the page needs before it can draw, kept when asked for under the running release. */
-    private static final Set<String> VERSIONED = Set.of("/app.css", "/brand.css", "/app.js");
+    /**
+     * The files the page needs before it can draw, kept when asked for under the running release; and the favicon,
+     * which the tab icon and the name's logo both ask for at such an address, so an opening fetches it once at most.
+     */
+    private static final Set<String> VERSIONED = Set.of("/app.css", "/brand.css", "/app.js", "/favicon.svg");
+
+    /** Kept by the phone for a year, as the address changes with every release; only the phone, never a shared cache. */
+    static final String KEEP = "private, max-age=31536000, immutable";
+
+    /** The page: stored only by the phone, and asked about again before each use. */
+    static final String PAGE = "private, no-cache";
 
     /** Headers that decide storability, and which nothing downstream may change on these paths. */
     private static final Set<String> PINNED = Set.of("cache-control", "pragma", "expires");
@@ -88,9 +97,9 @@ class CachePolicyConfig {
                     || "HEAD".equals(request.getMethod());
             String path = request.getRequestURI();
             if (read && restorable(path)) {
-                response.setHeader(HttpHeaders.CACHE_CONTROL, "no-cache");
+                response.setHeader(HttpHeaders.CACHE_CONTROL, PAGE);
             } else if (read && !version.isEmpty() && version.equals(request.getParameter("v")) && VERSIONED.contains(path)) {
-                response.setHeader(HttpHeaders.CACHE_CONTROL, "public, max-age=31536000, immutable");
+                response.setHeader(HttpHeaders.CACHE_CONTROL, KEEP);
             } else {
                 chain.doFilter(request, response);
                 return;

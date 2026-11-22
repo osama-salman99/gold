@@ -1,5 +1,6 @@
 package work.osmosis.gold.web;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -40,7 +41,7 @@ class PageCacheTest {
         for (String page : new String[] {"/", "/index.html"}) {
             mvc.perform(get(page).cookie(owner).accept(MediaType.TEXT_HTML, MediaType.ALL))
                     .andExpect(status().isOk())
-                    .andExpect(header().string("Cache-Control", "no-cache"));
+                    .andExpect(header().string("Cache-Control", "private, no-cache"));
         }
         for (String kept : new String[] {"/app.css", "/brand.css", "/app.js", "/api/purchases"}) {
             mvc.perform(get(kept).cookie(owner).accept(MediaType.ALL))
@@ -56,12 +57,19 @@ class PageCacheTest {
         try (java.io.InputStream in = PageCacheTest.class.getResourceAsStream("/osmosis-version")) {
             release = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).trim();
         }
-        for (String file : new String[] {"/app.css", "/brand.css", "/app.js"}) {
+        for (String file : new String[] {"/app.css", "/brand.css", "/app.js", "/favicon.svg"}) {
             mvc.perform(get(file).param("v", release).accept(MediaType.ALL))
                     .andExpect(status().isOk())
-                    .andExpect(header().string("Cache-Control", "public, max-age=31536000, immutable"));
+                    .andExpect(header().string("Cache-Control", "private, max-age=31536000, immutable"));
             mvc.perform(get(file).param("v", release + "-old").accept(MediaType.ALL))
                     .andExpect(header().string("Cache-Control", Matchers.containsString("no-store")));
+        }
+        // The page and the stylesheet ask for the favicon under the release, so it is the kept address they use.
+        for (String asker : new String[] {"/static/index.html", "/static/app.css"}) {
+            try (java.io.InputStream in = PageCacheTest.class.getResourceAsStream(asker)) {
+                assertThat(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8))
+                        .as(asker).contains("/favicon.svg?v=" + release).doesNotContain("favicon.svg?v=2");
+            }
         }
         // The prices keep their own rule (checked with the server every time), release or not.
         mvc.perform(get("/api/prices").param("v", release).accept(MediaType.ALL))
