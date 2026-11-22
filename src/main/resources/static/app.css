@@ -8,7 +8,7 @@
     --night: #12110E;
     --text: #F2EDE2;
     --soft: #A59E8D;
-    --faint: #6E685B;
+    --faint: #958E7E;
     --gold: var(--brand);       /* Gold's colour (brand.css), the line on the chart and the lit button */
     --gold-ink: var(--brand-ink);
     --line: var(--brand);       /* the chart's line: the colour itself on the night, a deeper gold on the morning */
@@ -31,7 +31,7 @@
         --night: #F1F0EC;
         --text: #1C1A16;
         --soft: #625C51;
-        --faint: #8D877A;
+        --faint: #6D685D;
         --line: #9F7415;
         --up: #1D7A4A;
         --down: #B4392B;
@@ -236,7 +236,7 @@ h1 .logo { height: calc(.85em * 64 / 56); aspect-ratio: 1; margin-inline: calc(.
 }
 .meta b { color: var(--text); font-weight: 700; }
 .meta .buy { color: var(--soft); }
-.meta .posted .ago { margin-left: .5em; opacity: .7; }
+.meta .posted .ago { margin-left: .5em; color: var(--faint); }
 .tip .tipwhen { opacity: .8; }
 /* Is the price current: a calm dot, or a warning. Its words show on hover and on a tap. */
 .status {
@@ -437,7 +437,7 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
 .fields input:focus { outline: 2px solid var(--gold); outline-offset: 0; border-color: transparent; }
 .pergram { min-height: 1.5em; margin: 10px 0 0; font-size: 14px; color: var(--soft); }
 .pergram .ic { top: .12em; color: var(--gold-ink); }
-.pergram .ago { margin-left: .6em; opacity: .75; }
+.pergram .ago { margin-left: .6em; color: var(--faint); }
 .problem { margin: 6px 0 0; font-size: 14px; font-weight: 600; color: var(--down); }
 .problem[hidden] { display: none; }
 /* The way back in after a sign-out: a link that is easy to hit, in the page's gold. */
