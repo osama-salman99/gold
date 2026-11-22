@@ -359,7 +359,7 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
 .worth .total .unit, .bpaid .unit { margin-left: .3em; font-size: 15px; font-weight: 700; letter-spacing: 0; color: var(--gold-ink); }
 .gain { display: inline-flex; align-items: baseline; gap: 0; padding: 4px 10px; border-radius: 999px; font-size: 15px; font-weight: 700;
   background: color-mix(in srgb, currentColor 13%, transparent); white-space: nowrap; }
-.gain .pct { margin-left: .5em; font-weight: 500; opacity: .85; }
+.gain .pct { margin-left: .5em; font-weight: 500; }
 /* Paid against worth: gold up to the smaller, then the gain (green) or the loss (red, striped). */
 .pbar { display: flex; height: 10px; margin: 14px 0 12px; border-radius: 5px; overflow: hidden; background: rgba(var(--lift), .08); }
 .pbar .pbase { background: var(--metal); }
