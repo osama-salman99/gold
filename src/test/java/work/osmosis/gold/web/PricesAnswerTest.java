@@ -67,6 +67,13 @@ class PricesAnswerTest {
         JsonNode b = ask(two);
         assertThat(b.get("latest").get("id").asString()).isEqualTo("second");
         assertThat(b.get("history")).hasSize(a.get("history").size() + 1);
+        // Only the newest post carries its links; the history is the chart's points, kept small.
+        assertThat(b.get("latest").get("image").asString()).isEqualTo("/api/image/second");
+        assertThat(b.get("latest").get("url").asString()).isNotBlank();
+        for (JsonNode p : b.get("history")) {
+            assertThat(p.has("url") || p.has("image")).as("history point " + p.get("id")).isFalse();
+            assertThat(p.get("k21").get("buy").decimalValue()).isPositive();
+        }
         // The clock is new on every ask, the rest is the same build.
         assertThat(b.get("now").asString()).isNotBlank();
     }

@@ -85,12 +85,14 @@ public class PriceController {
     }
 
     private Built build(long changes, long count, Instant checked, String status) {
-        List<Map<String, Object>> history = repo.findAllByOrderByPostedAtAsc().stream()
-                .filter(PricePost::hasPrices).map(PriceController::view).toList();
+        List<PricePost> priced = repo.findAllByOrderByPostedAtAsc().stream().filter(PricePost::hasPrices).toList();
+        // The page links only the newest post and its picture, so the history leaves both out: a third of the
+        // answer (165 KB instead of 252 for 900-odd posts), less for the phone to read on every open.
+        List<Map<String, Object>> history = priced.stream().map(PriceController::point).toList();
         Map<String, Object> rest = new LinkedHashMap<>();
         rest.put("lastCheck", checked == null ? null : amman(checked));
         rest.put("status", status);
-        rest.put("latest", history.isEmpty() ? null : history.getLast());
+        rest.put("latest", priced.isEmpty() ? null : view(priced.getLast()));
         rest.put("history", history);
         byte[] json = mapper.writeValueAsBytes(rest);
         return new Built(changes, count, checked, status, System.currentTimeMillis(), json,
@@ -120,16 +122,23 @@ public class PriceController {
                 .body(new FileSystemResource(file));
     }
 
+    /** The newest post in full: its prices, and where its post and picture are. */
     static Map<String, Object> view(PricePost p) {
+        Map<String, Object> m = point(p);
+        m.put("url", p.getId().equals(p.getPhotoId())
+                ? "https://www.facebook.com/photo/?fbid=" + p.getPhotoId()
+                : "https://www.facebook.com/jjsjo/posts/" + p.getId());
+        m.put("image", "/api/image/" + p.getId());
+        return m;
+    }
+
+    /** A post on the chart: when, and its prices. */
+    static Map<String, Object> point(PricePost p) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", p.getId());
         m.put("postedAt", amman(p.getPostedAt()));
         m.put("stampedAt", p.getStampedAt() == null ? null
                 : p.getStampedAt().atZone(Tracker.AMMAN).toOffsetDateTime().toString());
-        m.put("url", p.getId().equals(p.getPhotoId())
-                ? "https://www.facebook.com/photo/?fbid=" + p.getPhotoId()
-                : "https://www.facebook.com/jjsjo/posts/" + p.getId());
-        m.put("image", "/api/image/" + p.getId());
         m.put("k24", pair(p.getK24Sell(), p.getK24Buy()));
         m.put("k21", pair(p.getK21Sell(), p.getK21Buy()));
         m.put("k18", pair(p.getK18Sell(), p.getK18Buy()));
