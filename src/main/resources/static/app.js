@@ -1328,7 +1328,11 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   setInterval(function () { if (!document.hidden) { load(); if (mineWhy === 'unreachable') { loadMine(); } } }, REFRESH);
   // "31 min ago" moves on between fetches.
   setInterval(function () { if (!document.hidden && data) { var now = clock(); renderPosted(now); renderStatus(now); } }, 20e3);
-  document.addEventListener('visibilitychange', function () { if (document.hidden) { flushDelete(); } else { load(); loadMine(); } });
+  // Back in the app: "5 min ago" from before it was put away is put right at once, before the server is asked.
+  function retime() { if (data) { var now = clock(); renderPosted(now); renderStatus(now); } }
+  document.addEventListener('visibilitychange', function () { if (document.hidden) { flushDelete(); } else { retime(); load(); loadMine(); } });
+  // Back or forward to the page from the browser's memory of it: the same.
+  window.addEventListener('pageshow', function (e) { if (e.persisted) { retime(); load(); loadMine(); } });
   window.addEventListener('pagehide', flushDelete);
   drawKept();
   load();
