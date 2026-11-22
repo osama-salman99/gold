@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- The prices are asked for here, before the styles and scripts, so they are on their way about 100 ms sooner. -->
+<script>window.__boot = fetch('/api/prices', { cache: 'no-store', credentials: 'same-origin' }); window.__boot.catch(function () {});</script>
 <title>Gold</title>
 <meta name="description" content="Today's official Jordanian gold prices per gram, 21 karat first.">
 <meta name="color-scheme" content="light dark">

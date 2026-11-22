@@ -126,9 +126,14 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   // Never answered yet: ask again soon (3 s, then 6, 12... up to the minute) rather than leave an empty page for a minute.
   var firstRetry = 3000, firstTimer = null;
 
+  // The first ask after opening skips the stored copy, so the clock it carries is always fresh.
+  function askPrices() { return fetch('/api/prices', { cache: shownTag ? 'no-cache' : 'no-store', credentials: 'same-origin' }); }
   function load() {
-    // The first ask after opening skips the stored copy, so the clock it carries is always fresh.
-    return fetch('/api/prices', { cache: shownTag ? 'no-cache' : 'no-store', credentials: 'same-origin' })
+    // The first load takes the answer the page asked for at the top of its head; only once, and if that ask
+    // failed (no connection then) it asks again.
+    var early = window.__boot;
+    window.__boot = null;
+    return (early ? early.catch(askPrices) : askPrices())
       .then(function (r) {
         if (!r.ok) { return Promise.reject(new Error(String(r.status))); }
         var tag = r.headers.get('ETag');
