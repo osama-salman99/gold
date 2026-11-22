@@ -324,9 +324,17 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var latest = posts[posts.length - 1];
     if (!latest) { return; }
     var el = $('posted');
-    iconText(el, 'clock', when(latest.t, now));
-    var a = document.createElement('span'); a.className = 'ago'; a.textContent = ago(latest.t, now); el.appendChild(a);
-    el.title = 'Posted ' + when(latest.t, now) + ', Amman time';
+    var at = when(latest.t, now), since = ago(latest.t, now);
+    // Built once; after that only its two texts change, so the clock icon isn't redrawn every time the times are.
+    var a = el.querySelector('.ago');
+    if (a && a.previousSibling && a.previousSibling.nodeType === 3) {
+      if (a.previousSibling.data !== at) { a.previousSibling.data = at; }
+      if (a.textContent !== since) { a.textContent = since; }
+    } else {
+      iconText(el, 'clock', at);
+      a = document.createElement('span'); a.className = 'ago'; a.textContent = since; el.appendChild(a);
+    }
+    el.title = 'Posted ' + at + ', Amman time';
   }
 
   function renderLinks() {
