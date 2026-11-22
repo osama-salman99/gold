@@ -4,7 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- The prices are asked for here, before the styles and scripts, so they are on their way about 100 ms sooner. -->
-<script>window.__boot = fetch('/api/prices', { cache: 'no-store', credentials: 'same-origin' }); window.__boot.catch(function () {});</script>
+<script>window.__boot = fetch('/api/prices', { cache: 'no-store', credentials: 'same-origin' }); window.__boot.catch(function () {});
+/* Opening on the locket (back from signing in): your purchases and your account are asked for at the same moment. */
+if (location.hash === '#locket') {
+  window.__bootMine = fetch('/api/purchases', { cache: 'no-store', credentials: 'same-origin', redirect: 'manual' }); window.__bootMine.catch(function () {});
+  window.__bootMe = fetch('/osmosis/me', { credentials: 'same-origin', redirect: 'manual', cache: 'no-store' }); window.__bootMe.catch(function () {});
+}</script>
 <title>Gold</title>
 <meta name="description" content="Today's official Jordanian gold prices per gram, 21 karat first.">
 <meta name="color-scheme" content="light dark">

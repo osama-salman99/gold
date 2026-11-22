@@ -126,6 +126,35 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   // Never answered yet: ask again soon (3 s, then 6, 12... up to the minute) rather than leave an empty page for a minute.
   var firstRetry = 3000, firstTimer = null;
 
+  // Opening from the home screen draws the prices this phone was last shown at once, instead of waiting a round trip for
+  // them (the shared opening keeps them, osmosisSnap). They are last time's, so until the server answers the dot beside
+  // the post time is grey and says the price is being checked; the post's own time and "ago" say how old the price is.
+  // Posts come twice a day: kept longer than 12 hours, a price would as likely be old as not, so the page waits then.
+  var KEPT_FOR = 12 * 3600e3;
+  var kept = false;      // what is shown is the kept answer: the server hasn't answered since the page opened
+  var shownText = null;  // the answer drawn, as text
+  // The posts in an answer, as text: the clock and the last check come first, so what follows them is the prices.
+  function postsOf(text) { var i = text ? text.indexOf('"latest":') : -1; return i < 0 ? null : text.slice(i); }
+  function keepPrices(text) { try { if (window.osmosisSnap) { window.osmosisSnap.keep('prices', text); } } catch (e) {} }
+  function drawKept() {
+    var text = null;
+    try { text = window.osmosisSnap ? window.osmosisSnap.get('prices', KEPT_FOR) : null; } catch (e) {}
+    if (!text) { return; }
+    try {
+      var answer = JSON.parse(text);
+      // Its clock is last time's: "ago" counts from the phone's until the server answers, and "as of" says when it was.
+      fetchedAt = Date.parse(answer.now) || null;
+      answer.now = null;
+      data = answer;
+      all = collect(answer);
+      posts = all.filter(function (p) { return val(p) !== null; });
+      kept = true;
+      shownText = text;
+      render();
+      window.osmosisSnap.drawn();
+    } catch (e) { data = null; all = []; posts = []; kept = false; shownText = null; fetchedAt = null; }
+  }
+
   // The first ask after opening skips the stored copy, so the clock it carries is always fresh.
   function askPrices() { return fetch('/api/prices', { cache: shownTag ? 'no-cache' : 'no-store', credentials: 'same-origin' }); }
   function load() {
@@ -138,24 +167,47 @@ document.addEventListener('touchstart', function () {}, { passive: true });
         if (!r.ok) { return Promise.reject(new Error(String(r.status))); }
         var tag = r.headers.get('ETag');
         if (tag && tag === shownTag && data) { return null; }
-        return r.json().then(function (answer) { shownTag = tag; return answer; });
+        return r.text().then(function (text) { shownTag = tag; return text; });
       })
-      .then(function (answer) {
-        if (answer === null) { offline = false; renderStatus(clock()); return; }
-        data = answer;
-        fetchedAt = Date.now();
+      .then(function (text) {
+        var got = Date.now();
+        if (text === null) { offline = false; renderStatus(clock()); renderPosted(clock()); return; }
+        var answer = JSON.parse(text);
+        keepPrices(text);
+        var wasKept = kept;
+        kept = false;
         offline = false;
-        all = collect(answer);
-        posts = all.filter(function (p) { return val(p) !== null; });
-        render();
+        // The same posts as on screen (only the clock or the last check moved): only the dot and the times change.
+        if (data && postsOf(text) === postsOf(shownText)) {
+          data = answer;
+          fetchedAt = got;
+          shownText = text;
+          var now = clock();
+          renderStatus(now);
+          renderPosted(now);
+          return;
+        }
+        function draw() {
+          data = answer;
+          fetchedAt = got;
+          shownText = text;
+          all = collect(answer);
+          posts = all.filter(function (p) { return val(p) !== null; });
+          render();
+        }
+        // Opened on the kept prices: a newer post goes in once the opening has set the page down, never mid-move.
+        if (wasKept && window.osmosisStartDone) { renderStatus(clock()); return window.osmosisStartDone.then(draw); }
+        draw();
       })
       .catch(function () {
         offline = true;
-        // Never answered at all: the faint shapes give way to the empty page and its warning.
-        if (!data) {
-          document.querySelectorAll('.ghost, #pricesview .mshapes').forEach(function (g) { g.remove(); });
-          renderHero(clock());
-          drawChart(priceChart);
+        // Never answered at all: the faint shapes give way to the empty page and its warning (kept prices stay up).
+        if (!data || kept) {
+          if (!data) {
+            document.querySelectorAll('.ghost, #pricesview .mshapes').forEach(function (g) { g.remove(); });
+            renderHero(clock());
+            drawChart(priceChart);
+          }
           clearTimeout(firstTimer);
           firstTimer = setTimeout(load, firstRetry);
           firstRetry = Math.min(firstRetry * 2, REFRESH);
@@ -310,7 +362,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var last = data && data.lastCheck ? Date.parse(data.lastCheck) : null;
     var stale = data && data.status && data.status !== 'ok';
     var bad = offline || stale;
-    var text = offline ? "Can't reach Gold's server" + (fetchedAt ? '; prices as of ' + fmtTime.format(fetchedAt) : '')
+    var text = offline ? "Can't reach Gold's server" + (fetchedAt ? '; prices as of ' + when(fetchedAt, now) : '')
+      : kept ? 'Checking for a newer price'
       : stale ? "Facebook hasn't answered" + (last ? ' since ' + when(last, now) : ' for a while') + '; a newer price may be missing'
       : last ? 'Checked Facebook ' + ago(last, now) : 'Checking Facebook';
     $('field').classList.toggle('fail', !!stale);
@@ -323,6 +376,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       b.textContent = '';
       if (bad) { b.appendChild(icon('warn')); } else { var dot = document.createElement('span'); dot.className = 'live'; b.appendChild(dot); }
     }
+    var live = b.querySelector('.live');
+    if (live) { live.classList.toggle('wait', kept); }
     $('statustip').textContent = text;
   }
   var tipTimer = null;
@@ -648,13 +703,17 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   // Why the locket is closed, when it is: 'out' (signed out), 'noaccess' (signed in, but this account has no Gold), or
   // 'unreachable' (the server did not answer before anything was shown).
   var mineWhy = null;
+  function forgetKept() { try { if (window.osmosisSnap) { window.osmosisSnap.forget(); } } catch (e) {} }
   function closeLocket(why) { mine = false; mineWhy = why; renderMine(); }
   // Whether this account may change the purchases (gold:edit) or only see them (gold:view), from the login service.
   // Asked once, beside the first list; until it answers, or if it can't, the controls show and the server decides.
   var canEdit = true, accessAsked = null;
   function loadAccess() {
     if (!accessAsked) {
-      accessAsked = fetch('/osmosis/me', { credentials: 'same-origin', redirect: 'manual', cache: 'no-store' })
+      var early = window.__bootMe;
+      window.__bootMe = null;
+      var ask = function () { return fetch('/osmosis/me', { credentials: 'same-origin', redirect: 'manual', cache: 'no-store' }); };
+      accessAsked = (early ? early.catch(ask) : ask())
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (me) {
           if (!me) { accessAsked = null; return; }
@@ -668,10 +727,15 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   function loadMine() {
     // Who you are is asked at the same time as your purchases, not after them, so the card fills one answer sooner.
     loadAccess();
-    return fetch('/api/purchases', { cache: 'no-store', credentials: 'same-origin', redirect: 'manual' })
+    var early = window.__bootMine;
+    window.__bootMine = null;
+    var ask = function () { return fetch('/api/purchases', { cache: 'no-store', credentials: 'same-origin', redirect: 'manual' }); };
+    return (early ? early.catch(ask) : ask())
       .then(function (r) {
-        if (r.type === 'opaqueredirect' || r.status === 0 || r.status === 302) { closeLocket('out'); return; }
-        if (r.status === 403) { closeLocket('noaccess'); return; }
+        // Signed out, or no Gold: nothing this phone kept for the app stays, as everywhere in the fleet. Gold keeps only
+        // the public prices, so a later answer may keep them again; nothing of the account is ever kept.
+        if (r.type === 'opaqueredirect' || r.status === 0 || r.status === 302) { forgetKept(); closeLocket('out'); return; }
+        if (r.status === 403) { forgetKept(); closeLocket('noaccess'); return; }
         if (!r.ok) { throw new Error('unreachable'); }
         return Promise.all([r.json(), loadAccess()]).then(function (got) {
           var answer = got[0];
@@ -1266,6 +1330,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   setInterval(function () { if (!document.hidden && data) { var now = clock(); renderPosted(now); renderStatus(now); } }, 20e3);
   document.addEventListener('visibilitychange', function () { if (document.hidden) { flushDelete(); } else { load(); loadMine(); } });
   window.addEventListener('pagehide', flushDelete);
+  drawKept();
   load();
-  loadMine();
+  // The prices tab doesn't show your purchases: they are asked for once the opening is over, not during it.
+  if (tab === 'locket' || !window.osmosisStartDone) { loadMine(); } else { window.osmosisStartDone.then(loadMine); }
 })();

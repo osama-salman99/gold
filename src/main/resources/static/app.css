@@ -255,7 +255,10 @@ h1 .logo { height: calc(.85em * 64 / 56); aspect-ratio: 1; margin-inline: calc(.
     touch-action: manipulation;
 }
 .status .ic { margin: 0; top: 0; }
-.status .live { width: 9px; height: 9px; border-radius: 50%; background: var(--up); box-shadow: 0 0 0 4px color-mix(in srgb, var(--up) 18%, transparent); }
+.status .live { width: 9px; height: 9px; border-radius: 50%; background: var(--up); box-shadow: 0 0 0 4px color-mix(in srgb, var(--up) 18%, transparent);
+  transition: background-color .3s ease-out, box-shadow .3s ease-out; }
+/* The kept price, until the server answers: grey, not the green that says Facebook was checked. */
+.status .live.wait { background: var(--faint); box-shadow: 0 0 0 4px color-mix(in srgb, var(--faint) 18%, transparent); }
 .status:focus-visible { outline: 2px solid var(--gold); outline-offset: 0; }
 .status:active { background: rgba(var(--lift), .1); }
 .bubble {
