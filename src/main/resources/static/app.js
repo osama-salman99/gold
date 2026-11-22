@@ -148,7 +148,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
         offline = true;
         // Never answered at all: the faint shapes give way to the empty page and its warning.
         if (!data) {
-          document.querySelectorAll('.ghost').forEach(function (g) { g.remove(); });
+          document.querySelectorAll('.ghost, #pricesview .mshapes').forEach(function (g) { g.remove(); });
           renderHero(clock());
           drawChart(priceChart);
           clearTimeout(firstTimer);
@@ -790,6 +790,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   function renderMine() {
     var panel = $('mine'), locked = $('locked');
     $('mineghost').hidden = mine !== null;
+    if (mine !== null) { $('mineghost').querySelectorAll('.ghost').forEach(function (g) { g.className = 'mshapes'; }); }
     locked.hidden = mine !== false;
     if (mine === false && locked.dataset.why !== mineWhy) {
       locked.dataset.why = mineWhy;
@@ -1172,6 +1173,10 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   // ── tabs: Prices, and Locket, the gold you own ──
   // Prices, unless the address says Locket (#locket), so the sign-in link returns straight to it.
   var tab = location.hash === '#locket' ? 'locket' : 'prices';
+  // Faint shapes hold the opening only in the tab it opens on. The locket's, behind Prices, kept every open waiting
+  // for the purchases and the account, which Prices doesn't show (about 100 ms); they still shimmer, as 'mshapes'.
+  document.querySelectorAll(tab === 'locket' ? '#pricesview .ghost' : '#locketview .ghost')
+    .forEach(function (g) { g.className = 'mshapes'; });
   function showTab(t) {
     tab = t;
     history.replaceState(null, '', t === 'locket' ? '#locket' : location.pathname + location.search);
