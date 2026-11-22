@@ -312,6 +312,8 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
 }
 .ranges button::before { content: ""; position: absolute; inset: -3px 0; }
 .ranges button[aria-pressed="true"] { background: var(--menu); color: var(--text); box-shadow: 0 1px 3px var(--shadow); }
+/* Pressed look the moment a finger lands (a tab or range used to show nothing until it was selected). */
+.ranges button:active:not([aria-pressed="true"]) { color: var(--text); background: rgba(var(--lift), .10); transition-duration: 60ms; }
 
 .chart { position: relative; margin-top: 10px; height: 190px; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .chart svg { display: block; width: 100%; height: 100%; overflow: visible; }
