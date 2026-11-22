@@ -7,12 +7,15 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicLong;
 import javax.imageio.ImageIO;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import work.osmosis.gold.domain.PricePost;
 import work.osmosis.gold.domain.PricePostRepository;
 import work.osmosis.gold.domain.Setting;
@@ -40,6 +43,27 @@ public class Posts {
         this.images = Files.createDirectories(Path.of(dataDir, "images"));
     }
 
+    private final AtomicLong changes = new AtomicLong();
+
+    /** Goes up each time a change to the stored posts is committed, so a copy kept of them knows to make a new one. */
+    public long changes() {
+        return changes.get();
+    }
+
+    // Counted once the change is in the database, never before: a reader that sees the new number reads the new posts.
+    private void countOnCommit() {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCompletion(int status) {
+                    changes.incrementAndGet();
+                }
+            });
+        } else {
+            changes.incrementAndGet();
+        }
+    }
+
     /** A post is known by its own id or by its picture's: the history import may only know the picture. */
     public boolean known(String id, String photoId) {
         return repo.existsById(id) || (photoId != null && repo.existsByPhotoId(photoId));
@@ -58,6 +82,7 @@ public class Posts {
         PricePost post = new PricePost(id, photoId, postedAt, file);
         read(picture).ifPresentOrElse(r -> setPrices(post, r),
                 () -> log.warn("Post {} has a picture without readable prices; kept without them", id));
+        countOnCommit();
         return repo.save(post);
     }
 
@@ -77,6 +102,7 @@ public class Posts {
                 if (r.isPresent()) {
                     setPrices(post, r.get());
                     repo.save(post);
+                    countOnCommit();
                     filled++;
                 }
             } catch (IOException e) {

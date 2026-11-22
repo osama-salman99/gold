@@ -14,6 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.HexFormat;
 import java.util.Map;
+import java.util.Objects;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.CacheControl;
@@ -25,6 +26,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
+import tools.jackson.databind.ObjectMapper;
 import work.osmosis.gold.domain.PricePost;
 import work.osmosis.gold.domain.PricePostRepository;
 import work.osmosis.gold.source.Posts;
@@ -38,31 +40,61 @@ public class PriceController {
     private final PricePostRepository repo;
     private final Posts posts;
     private final Tracker tracker;
+    private final ObjectMapper mapper;
 
-    public PriceController(PricePostRepository repo, Posts posts, Tracker tracker) {
+    public PriceController(PricePostRepository repo, Posts posts, Tracker tracker, ObjectMapper mapper) {
         this.repo = repo;
         this.posts = posts;
         this.tracker = tracker;
+        this.mapper = mapper;
     }
 
+    /** The answer as last built, and what it was built from: rebuilt only when one of those changes. */
+    private record Built(long changes, long count, Instant checked, String status, long at, byte[] rest, String tag) { }
+
+    // A copy that kept running while a change came only from the other copy (during a deploy) still rebuilds this often.
+    private static final long REBUILD_AT_LEAST_EVERY_MS = Duration.ofMinutes(10).toMillis();
+
+    private volatile Built built;
+
     @GetMapping("/api/prices")
-    public ResponseEntity<Map<String, Object>> prices() {
-        List<Map<String, Object>> history = repo.findAllByOrderByPostedAtAsc().stream()
-                .filter(PricePost::hasPrices).map(PriceController::view).toList();
+    public ResponseEntity<byte[]> prices() {
         Instant checked = tracker.lastCheck();
         boolean ok = checked != null && Duration.between(checked, Instant.now()).compareTo(tracker.staleAfter()) < 0;
-        Map<String, Object> rest = new LinkedHashMap<>();
-        rest.put("lastCheck", checked == null ? null : amman(checked));
         // Right after a restart nothing has been checked yet; that is not a failure.
-        rest.put("status", ok || (checked == null && tracker.lastError() == null) ? "ok" : "checking-failed");
-        rest.put("latest", history.isEmpty() ? null : history.getLast());
-        rest.put("history", history);
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("now", amman(Instant.now()));
-        body.putAll(rest);
+        String status = ok || (checked == null && tracker.lastError() == null) ? "ok" : "checking-failed";
+        // Read before the posts, so a post saved while they are read makes the next ask build again.
+        long changes = posts.changes();
+        long count = repo.count();
+        Built b = built;
+        if (b == null || b.changes() != changes || b.count() != count || !Objects.equals(b.checked(), checked)
+                || !b.status().equals(status) || System.currentTimeMillis() - b.at() > REBUILD_AT_LEAST_EVERY_MS) {
+            b = build(changes, count, checked, status);
+            built = b;
+        }
+        // Everything but the clock is built once per change (all 900-odd posts took 25-50 ms on every ask); the
+        // clock goes in front of it here.
+        byte[] now = ("{\"now\":\"" + amman(Instant.now()) + "\",").getBytes(StandardCharsets.UTF_8);
+        byte[] body = new byte[now.length + b.rest().length - 1];
+        System.arraycopy(now, 0, body, 0, now.length);
+        System.arraycopy(b.rest(), 1, body, now.length, b.rest().length - 1);
         // The page asks every minute. The tag covers everything but the clock, so while nothing has changed Spring
         // answers 304 with no body instead of the whole history; the page keeps the clock it already has.
-        return ResponseEntity.ok().cacheControl(CacheControl.noCache()).eTag(tag(rest.toString())).body(body);
+        return ResponseEntity.ok().cacheControl(CacheControl.noCache()).eTag(b.tag())
+                .contentType(MediaType.APPLICATION_JSON).body(body);
+    }
+
+    private Built build(long changes, long count, Instant checked, String status) {
+        List<Map<String, Object>> history = repo.findAllByOrderByPostedAtAsc().stream()
+                .filter(PricePost::hasPrices).map(PriceController::view).toList();
+        Map<String, Object> rest = new LinkedHashMap<>();
+        rest.put("lastCheck", checked == null ? null : amman(checked));
+        rest.put("status", status);
+        rest.put("latest", history.isEmpty() ? null : history.getLast());
+        rest.put("history", history);
+        byte[] json = mapper.writeValueAsBytes(rest);
+        return new Built(changes, count, checked, status, System.currentTimeMillis(), json,
+                tag(new String(json, StandardCharsets.UTF_8)));
     }
 
     static String tag(String content) {
