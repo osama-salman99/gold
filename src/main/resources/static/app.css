@@ -652,6 +652,23 @@ i.g::after { content: ""; position: absolute; top: 0; bottom: 0; left: -200%; wi
     /* min-height 0: the drawn chart must not push its own box taller, or each redraw grows it again. */
     .minechart .chart { flex: 1 0 170px; height: auto; min-height: 0; max-height: 100cqi; }
 }
+/* Tablets, 720-1119px wide and 760px+ tall: the price chart grows into the height under it, never taller than wide. */
+@media (min-width: 720px) and (max-width: 1119px) and (min-height: 760px) {
+    .chartpanel { container-type: inline-size; }
+    .chartpanel .chart { height: max(340px, min(calc(100svh - 290px), 100cqi)); }
+}
+/* Upright tablets 960px+ tall: a chart in a side column would stay short and leave the lower half empty, so both views go back to
+   the phone's single column and the chart takes all the height the price, the links and the purchases leave over
+   (at most 1.2 times its width). */
+@media (min-width: 720px) and (max-width: 1119px) and (min-height: 960px) and (orientation: portrait) {
+    .layout:not([hidden]) { display: flex; flex-direction: column; min-height: calc(100svh - 170px); }
+    .layout > .chartpanel { flex: 1 0 auto; align-self: stretch; display: flex; flex-direction: column; margin-top: 12px; }
+    .chartpanel .chart { flex: 1 0 240px; height: auto; min-height: 0; max-height: 120cqi; }
+    .layout > .links { margin-top: 12px; }
+    .mine:not([hidden]) { display: flex; flex-direction: column; min-height: calc(100svh - 196px); }
+    .mine > .minechart:not([hidden]) { flex: 1 0 auto; align-self: stretch; display: flex; flex-direction: column; margin-top: 16px; container-type: inline-size; }
+    .minechart .chart { flex: 1 0 170px; height: auto; min-height: 0; max-height: 120cqi; }
+}
 
 html { --z: 1; }
 /* Big monitors and TVs: the page grows as a whole to fill the screen . */
