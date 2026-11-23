@@ -602,8 +602,15 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       c.range = +b.dataset.r;
       morphCharts(function () { drawChart(c); });
     });
-    var lastW = 0;
-    window.addEventListener('resize', function () { var w = box.clientWidth; if (w !== lastW) { lastW = w; drawChart(c); } });
+    // Redrawn whenever its box changes size: the window's width, or (on a tall wide screen) the height it is given.
+    var lastW = 0, lastH = 0;
+    new ResizeObserver(function () {
+      var w = box.clientWidth, h = box.clientHeight;
+      if (w === lastW && h === lastH) { return; }
+      var first = !lastW && !lastH;
+      lastW = w; lastH = h;
+      if (!first && w) { drawChart(c); }
+    }).observe(box);
     return c;
   }
 

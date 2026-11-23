@@ -610,7 +610,7 @@ dialog img { display: block; max-width: 100%; max-height: calc(88vh - 70px); bor
     .mine > .minechart { grid-column: 2; grid-row: 1 / span 5; align-self: start; margin-top: 0; }
 }
 @media (min-width: 1120px) {
-    .wrap { max-width: 1440px; }
+    .wrap { max-width: none; }
     #tabs { display: none; }
     #page { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); column-gap: 32px; align-items: start; align-content: start; }
     .layout[hidden] { display: grid; }
@@ -640,16 +640,31 @@ i.g::after { content: ""; position: absolute; top: 0; bottom: 0; left: -200%; wi
 @keyframes ghost { to { transform: translateX(66.667%); } }
 @media (prefers-reduced-motion: reduce) { i.g::after { animation: none; } }
 
-/* Very large screens (4K at 100%, TVs): the page scales up as a whole. */
-@media (min-width: 2880px) { html { zoom: 1.5; } }
-@media (min-width: 3600px) { html { zoom: 2; } }
-/* Under that zoom vh and vw still count the screen's real pixels, so a full-height page came out twice the screen's
-   height. Sizes taken from the window are divided by the zoom (--z) to fit the screen exactly. */
-@media (min-width: 2880px) {
-    :root { --z: 1.5; }
+/* Tall screens from 1120px wide: the charts take the height that would otherwise sit empty under them. The price chart
+   runs to the bottom of the screen (its panel starts 107px down; 94px of it is its head and padding; 64px is left for
+   the page's own bottom space, 12px its top), never taller than it is wide. The locket's column fills the height and its chart takes
+   what its purchases leave over. */
+@media (min-width: 1120px) and (min-height: 760px) {
+    .chartpanel { container-type: inline-size; }
+    .chartpanel .chart { height: max(380px, min(calc(100svh / var(--z) - 277px), 100cqi)); }
+    .mine:not([hidden]) { display: flex; flex-direction: column; min-height: calc(100svh / var(--z) - 183px); }
+    .mine > .minechart:not([hidden]) { flex: 1 0 auto; align-self: stretch; display: flex; flex-direction: column; container-type: inline-size; }
+    /* min-height 0: the drawn chart must not push its own box taller, or each redraw grows it again. */
+    .minechart .chart { flex: 1 0 170px; height: auto; min-height: 0; max-height: 100cqi; }
+}
+
+html { --z: 1; }
+/* Big monitors and TVs: the page grows as a whole to fill the screen . */
+@media (min-width: 1800px) and (min-height: 1000px) { html { zoom: 1.25; --z: 1.25; } }
+@media (min-width: 2160px) and (min-height: 1200px) { html { zoom: 1.5; --z: 1.5; } }
+@media (min-width: 2520px) and (min-height: 1400px) { html { zoom: 1.75; --z: 1.75; } }
+@media (min-width: 2880px) and (min-height: 1600px) { html { zoom: 2; --z: 2; } }
+@media (min-width: 3600px) and (min-height: 2000px) { html { zoom: 2.5; --z: 2.5; } }
+/* Under that zoom vh and vw still count the screen's real pixels, so a full-height page came out taller than the
+   screen. Sizes taken from the window are divided by the zoom (--z) to fit the screen exactly. */
+@media (min-width: 1800px) and (min-height: 1000px) {
     body, .wrap { height: calc(100dvh / var(--z)); }
     #page { margin-inline: calc(50% - 50vw / var(--z)); padding-inline: calc(50vw / var(--z) - 50%); }
     dialog { max-height: calc(88vh / var(--z)); }
     dialog img { max-height: calc(88vh / var(--z) - 70px); }
 }
-@media (min-width: 3600px) { :root { --z: 2; } }
