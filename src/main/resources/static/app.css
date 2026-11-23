@@ -582,25 +582,43 @@ dialog .close { position: relative; }
 dialog .close::before { content: ""; position: absolute; inset: -6px -2px -5px; }
 dialog img { display: block; max-width: 100%; max-height: calc(88vh - 70px); border-radius: 10px; margin: 0 auto; }
 
-/* ── wide screens: the price on the left, a bigger chart on the right ── */
-@media (min-width: 960px) {
-    .wrap { max-width: 1120px; padding-inline: 40px; }
+/* ── Wider screens (a tablet or a computer). Under 720px nothing here applies and the phone's layout is untouched.
+   From 720px the price sits on the left and a bigger chart on the right; the locket keeps its own tab, its total and
+   purchases on the left and its chart on the right. From 1120px the locket joins them as a third column, so both
+   tabs show at once and the switch between them goes. The page still scrolls as one. ── */
+@media (min-width: 720px) {
+    .wrap { max-width: 1100px; }
     .bar { padding-top: 36px; padding-bottom: 18px; }
     .layout {
         display: grid;
-        grid-template-columns: minmax(340px, 400px) 1fr;
+        grid-template-columns: minmax(0, 10fr) minmax(0, 13fr);
         grid-template-areas: "hero chart" "links chart" ". chart";
         grid-template-rows: auto auto 1fr;
-        gap: 0 40px;
+        gap: 0 32px;
         align-items: start;
     }
-    .hero { grid-area: hero; padding-top: 18px; }
-    .locketview { max-width: 640px; padding-top: 18px; }
+    /* The price takes the width its column has, no more: 128px where there is room. */
+    .hero { grid-area: hero; padding-top: 18px; container-type: inline-size; }
+    .price .whole { font-size: min(128px, 30cqi); }
+    .price .fils { font-size: min(64px, 15cqi); }
     .chartpanel { grid-area: chart; padding: 22px 24px 16px; margin-top: 18px; }
-    .chartpanel .chart { height: 380px; }
+    .chartpanel .chart { height: 340px; }
     .links { grid-area: links; }
-    .price .whole { font-size: 128px; }
-    .price .fils { font-size: 64px; }
+    .locketview { padding-top: 18px; }
+    .mine:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-auto-flow: dense; column-gap: 32px; align-content: start; }
+    .mine > * { grid-column: 1; }
+    .mine > .minechart { grid-column: 2; grid-row: 1 / span 5; align-self: start; margin-top: 0; }
+}
+@media (min-width: 1120px) {
+    .wrap { max-width: 1440px; }
+    #tabs { display: none; }
+    #page { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); column-gap: 32px; align-items: start; align-content: start; }
+    .layout[hidden] { display: grid; }
+    .locketview[hidden] { display: block; }
+    .chartpanel .chart { height: 380px; }
+    /* In its own column the locket is as on the phone: one column, its chart under the total. */
+    .mine:not([hidden]) { display: block; }
+    .mine > .minechart { margin-top: 16px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -621,3 +639,17 @@ i.g::after { content: ""; position: absolute; top: 0; bottom: 0; left: -200%; wi
     animation: ghost 1.6s linear infinite; }
 @keyframes ghost { to { transform: translateX(66.667%); } }
 @media (prefers-reduced-motion: reduce) { i.g::after { animation: none; } }
+
+/* Very large screens (4K at 100%, TVs): the page scales up as a whole. */
+@media (min-width: 2880px) { html { zoom: 1.5; } }
+@media (min-width: 3600px) { html { zoom: 2; } }
+/* Under that zoom vh and vw still count the screen's real pixels, so a full-height page came out twice the screen's
+   height. Sizes taken from the window are divided by the zoom (--z) to fit the screen exactly. */
+@media (min-width: 2880px) {
+    :root { --z: 1.5; }
+    body, .wrap { height: calc(100dvh / var(--z)); }
+    #page { margin-inline: calc(50% - 50vw / var(--z)); padding-inline: calc(50vw / var(--z) - 50%); }
+    dialog { max-height: calc(88vh / var(--z)); }
+    dialog img { max-height: calc(88vh / var(--z) - 70px); }
+}
+@media (min-width: 3600px) { :root { --z: 2; } }

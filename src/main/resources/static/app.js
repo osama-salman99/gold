@@ -1301,6 +1301,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   // anything that scrolls sideways, on anything marked data-noswipe (the chart, which a sideways drag reads),
   // or within 24px of the screen edge, where the browser's own back/forward swipe lives.
   var order = ['prices', 'locket'], swipe = null;
+  // From 1120px wide the prices and the locket show side by side (app.css).
+  var BOTH = matchMedia('(min-width: 1120px)');
   function scrollsSideways(el) {
     for (; el && el !== document.body; el = el.parentElement) {
       var ox = getComputedStyle(el).overflowX;
@@ -1326,6 +1328,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     if (Math.abs(dx) < 60 || Math.abs(dx) < 2 * Math.abs(dy) || Date.now() - s.at > 600) { return; }
     var sel = window.getSelection && window.getSelection();
     if (sel && !sel.isCollapsed) { return; }   // selecting text, not swiping
+    if (BOTH.matches) { return; }   // both tabs are on screen side by side: nothing to swipe to
     var next = order[order.indexOf(tab) + (dx < 0 ? 1 : -1)];
     if (next) { switchTab(next); }
   }, { passive: true });
