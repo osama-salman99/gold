@@ -1292,6 +1292,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   // for the purchases and the account, which Prices doesn't show (about 100 ms); they still shimmer, as 'mshapes'.
   document.querySelectorAll(tab === 'locket' ? '#pricesview .ghost' : '#locketview .ghost')
     .forEach(function (g) { g.className = 'mshapes'; });
+  // From 1120px wide the prices and the locket show side by side (app.css).
+  var BOTH = matchMedia('(min-width: 1120px)');
   function showTab(t) {
     tab = t;
     history.replaceState(null, '', t === 'locket' ? '#locket' : location.pathname + location.search);
@@ -1299,7 +1301,13 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     $('locketview').hidden = t !== 'locket';
     document.querySelectorAll('#tabs button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.t === t)); });
     $('page').scrollTop = 0;
-    if (data) { render(); }   // the charts measure their width, which is nothing while hidden
+    // The charts measure their width, which is nothing while hidden, so the tab coming into view is drawn again. Only
+    // that tab: the other is out of sight, and drawing both made every switch wait twice as long.
+    if (data) {
+      if (BOTH.matches) { render(); }
+      else if (t === 'locket') { renderMine(); }
+      else { var now = clock(); renderPicks(); renderHero(now); renderChart(); renderLinks(); renderStatus(now); renderGlance(); }
+    }
     var on = $('tabs').querySelector('button[aria-pressed="true"]');
     pill.style.left = on.offsetLeft + 'px';
     pill.style.width = on.offsetWidth + 'px';
@@ -1338,8 +1346,6 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   // anything that scrolls sideways, on anything marked data-noswipe (the chart, which a sideways drag reads),
   // or within 24px of the screen edge, where the browser's own back/forward swipe lives.
   var order = ['prices', 'locket'], swipe = null;
-  // From 1120px wide the prices and the locket show side by side (app.css).
-  var BOTH = matchMedia('(min-width: 1120px)');
   function scrollsSideways(el) {
     for (; el && el !== document.body; el = el.parentElement) {
       var ox = getComputedStyle(el).overflowX;
