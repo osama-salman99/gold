@@ -371,10 +371,12 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
 .pbar .pdiff.gain { padding: 0; border-radius: 0; background: var(--up); }
 .pbar .pdiff.loss { padding: 0; border-radius: 0;
   background: repeating-linear-gradient(135deg, var(--down) 0 4px, color-mix(in srgb, var(--down) 45%, transparent) 4px 8px); }
-.chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chip { display: inline-flex; align-items: center; padding: 5px 11px; border-radius: 999px; font-size: 14px; font-weight: 600;
-  background: rgba(var(--lift), .07); color: var(--text); }
-.chip .ic, .mineempty .ic { top: 0; color: var(--gold-ink); }
+/* The locket's figures (grams, karat, paid, paid per gram): plain figures, so a muted icon and the value, no pill. */
+.chips { display: flex; flex-wrap: wrap; gap: 6px 12px; }
+.chip { display: inline-flex; align-items: center; font-size: 14px; font-weight: 600; color: var(--text); white-space: nowrap;
+  font-variant-numeric: tabular-nums; }
+.chip .ic { top: 0; color: var(--soft); }
+.mineempty .ic { top: 0; color: var(--gold-ink); }
 .mineempty { margin: 0; color: var(--soft); font-size: 15px; }
 
 .buys { list-style: none; margin: 14px 0 0; padding: 0; }
