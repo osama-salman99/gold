@@ -304,15 +304,17 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       iconText(mp.querySelector('.since'), 'clock', when(prev.t, latest.t).replace('yesterday', 'Yest.'));
       mp.title = 'Since the price before, at ' + when(prev.t, latest.t);
     }
-    // Since the last post of the day before.
+    // Over the latest post's day: since the last post of an earlier day. Shown only when that is not the post before,
+    // else it would repeat the move above (every morning before the second post).
     var base = null;
     for (var i = posts.length - 1; i >= 0; i--) { if (posts[i].t < dayStart(latest.t)) { base = posts[i]; break; } }
     var md = $('moveday');
-    md.hidden = !base;
-    if (base) {
+    md.hidden = !base || base === prev;
+    if (!md.hidden) {
+      var today = sameDay(latest.t, now);
       delta(md.querySelector('.delta'), val(latest) - val(base));
-      iconText(md.querySelector('.since'), 'day', sameDay(latest.t, now) ? '1 day' : fmtWeekday.format(latest.t));
-      md.title = sameDay(latest.t, now) ? "Since yesterday's last price" : 'Over ' + fmtWeekday.format(latest.t);
+      iconText(md.querySelector('.since'), 'day', today ? 'Today' : fmtWeekday.format(latest.t));
+      md.title = (today ? 'Over today' : 'Over ' + fmtWeekday.format(latest.t)) + ', since the last price on ' + fmtWeekday.format(base.t);
     }
     var other = val(latest, OTHER[side]);
     if (other === null) { $('buy').textContent = '–'; } else { count('buy', tweening ? buyShown : null, other, function (x) { $('buy').textContent = n3(x); }); }
