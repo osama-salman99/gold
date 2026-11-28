@@ -13,6 +13,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import work.osmosis.gold.domain.PricePost;
+import work.osmosis.gold.domain.Setting;
+import work.osmosis.gold.domain.SettingRepository;
 
 /**
  * Watches the Syndicate's page. It posts at about the same times every day (10:00 and 17:00 in Amman), so around each
@@ -23,11 +25,13 @@ import work.osmosis.gold.domain.PricePost;
 public class Tracker {
 
     public static final ZoneId AMMAN = ZoneId.of("Asia/Amman");
+    private static final String LAST_CHECK = "last-good-check";
     private static final Logger log = LoggerFactory.getLogger(Tracker.class);
 
     private final FacebookPage facebook;
     private final Posts posts;
     private final Leader leader;
+    private final SettingRepository settings;
     private final LocalTime dayStart;
     private final LocalTime dayEnd;
     private final Duration dayEvery;
@@ -40,9 +44,11 @@ public class Tracker {
     private volatile Instant newest;          // when the newest post on record was made; read from the store at first
     private volatile Instant lastTry = Instant.EPOCH;
     private volatile Instant lastCheck;
+    private volatile boolean recalled;      // whether a good check saved by an earlier start has been read yet
+    private final Instant startedAt = Instant.now();
     private volatile String lastError;
 
-    public Tracker(FacebookPage facebook, Posts posts, Leader leader,
+    public Tracker(FacebookPage facebook, Posts posts, Leader leader, SettingRepository settings,
             @Value("${gold.check.day-start}") LocalTime dayStart, @Value("${gold.check.day-end}") LocalTime dayEnd,
             @Value("${gold.check.day-every}") Duration dayEvery, @Value("${gold.check.night-every}") Duration nightEvery,
             @Value("${gold.check.posts-at:}") String postsAt, @Value("${gold.check.watch-before:5m}") Duration watchBefore,
@@ -50,6 +56,7 @@ public class Tracker {
         this.facebook = facebook;
         this.posts = posts;
         this.leader = leader;
+        this.settings = settings;
         this.dayStart = dayStart;
         this.dayEnd = dayEnd;
         this.dayEvery = dayEvery;
@@ -113,6 +120,7 @@ public class Tracker {
             }
             lastCheck = Instant.now();
             lastError = null;
+            remember(lastCheck);
         } catch (Exception e) {
             if (e instanceof InterruptedException) {
                 Thread.currentThread().interrupt();
@@ -131,6 +139,40 @@ public class Tracker {
         return longest.multipliedBy(2).plusHours(1);
     }
 
-    public Instant lastCheck() { return lastCheck; }
+    /**
+     * When Facebook last answered: this copy's own last good check, or else the one an earlier start saved, so a deploy
+     * or a restart does not forget it.
+     */
+    public Instant lastCheck() {
+        if (lastCheck == null && !recalled && settings != null) {
+            recalled = true;
+            try {
+                lastCheck = settings.findById(LAST_CHECK).map(s -> Instant.parse(s.getValue())).orElse(null);
+            } catch (RuntimeException e) {
+                log.warn("Could not read the last good check: {}", e.toString());
+            }
+        }
+        return lastCheck;
+    }
+
+    /**
+     * Whether the prices can be called current: a good check within {@link #staleAfter()}. With none on record, the
+     * time counts from this start, so one failed first check after a deploy is not yet a warning.
+     */
+    public boolean current(Instant now) {
+        Instant since = lastCheck();
+        return Duration.between(since == null ? startedAt : since, now).compareTo(staleAfter()) < 0;
+    }
+
+    private void remember(Instant at) {
+        if (settings == null) {
+            return;
+        }
+        try {
+            settings.save(new Setting(LAST_CHECK, at.toString()));
+        } catch (RuntimeException e) {
+            log.warn("Could not save the last good check: {}", e.toString());
+        }
+    }
     public String lastError() { return lastError; }
 }

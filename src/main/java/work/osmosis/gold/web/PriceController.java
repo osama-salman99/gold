@@ -60,9 +60,7 @@ public class PriceController {
     @GetMapping("/api/prices")
     public ResponseEntity<byte[]> prices() {
         Instant checked = tracker.lastCheck();
-        boolean ok = checked != null && Duration.between(checked, Instant.now()).compareTo(tracker.staleAfter()) < 0;
-        // Right after a restart nothing has been checked yet; that is not a failure.
-        String status = ok || (checked == null && tracker.lastError() == null) ? "ok" : "checking-failed";
+        String status = tracker.current(Instant.now()) ? "ok" : "checking-failed";
         // Read before the posts, so a post saved while they are read makes the next ask build again.
         long changes = posts.changes();
         long count = repo.count();

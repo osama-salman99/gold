@@ -51,8 +51,8 @@ renamed `posts.json.done`.
 
 ## API
 
-- `GET /api/prices` — `{now, lastCheck, status, latest, history}`; `status` is `checking-failed` after 30
-  minutes without a successful check. Each post: `{id, postedAt, stampedAt, url, image, k24, k21, k18}` with
+- `GET /api/prices` — `{now, lastCheck, status, latest, history}`; `status` is `checking-failed` after two
+  missed checks (5 hours) without a good one; the last good check is kept in the database, so a restart remembers it. Each post: `{id, postedAt, stampedAt, url, image, k24, k21, k18}` with
   `{buy, sell}` in dinars per gram, from your side: `buy` is what you pay a shop, `sell` what a shop pays you.
 - `GET /api/image/{id}` — the Syndicate's picture for a post.
 - Behind the login: `GET /api/purchases` → `{purchases:[{id, boughtOn, karat, grams, paid}]}`, newest first;
