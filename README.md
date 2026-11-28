@@ -35,7 +35,8 @@ out of date, and news sites copy the picture late, so neither is used.
   `a secrets file`; without that file Gold asks Facebook directly. Pictures come straight from
   Facebook's picture servers. Around the Syndicate's usual posting times (10:00 and 17:00 Amman time) Gold asks every 5 minutes until
   that post is in, so a new price shows within minutes; otherwise every 2 hours, day and night, and always every 2 hours
-  after a failed check (`gold.check.*` in `application.yml`).
+  after a failed check (`gold.check.*` in `application.yml`). The last try is kept in the database, so a deploy or a
+  restart keeps that pace instead of asking again at once.
   A previously-read picture's prices are filled in again whenever the reader learns an older design.
 - **Reading the picture.** `read/` reads the date, time and the sell and buy prices for 24K, 21K and 18K by
   matching the digits against the picture's own font. It refuses rather than guesses: a picture it cannot read

@@ -3,13 +3,19 @@ package work.osmosis.gold.source;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import work.osmosis.gold.domain.Setting;
@@ -99,5 +105,52 @@ class TrackerTest {
         t.check();   // no page to ask: fails
         assertTrue(t.current(Instant.now()));
         assertFalse(t.current(Instant.now().plus(Duration.ofHours(6))));
+    }
+
+    /**
+     * A copy that starts with this setting on record: when the last copy last asked Facebook and when it last got an
+     * answer. Posts are due at this very minute, so a copy that has not asked lately asks every few minutes.
+     */
+    private static Tracker startedAfter(Duration triedAgo, Duration answeredAgo, FacebookPage facebook) {
+        Instant now = Instant.now();
+        SettingRepository settings = mock(SettingRepository.class);
+        when(settings.findById("last-try")).thenReturn(Optional.ofNullable(triedAgo).map(d -> new Setting("last-try", now.minus(d).toString())));
+        when(settings.findById("last-good-check")).thenReturn(Optional.ofNullable(answeredAgo).map(d -> new Setting("last-good-check", now.minus(d).toString())));
+        Posts posts = mock(Posts.class);
+        when(posts.newest()).thenReturn(Optional.of(Instant.EPOCH));
+        Leader leader = mock(Leader.class);
+        when(leader.holds()).thenReturn(true);
+        String dueNow = now.atZone(ZoneId.of("Asia/Amman")).toLocalTime().truncatedTo(ChronoUnit.MINUTES).toString();
+        return new Tracker(facebook, posts, leader, settings, LocalTime.MIN, LocalTime.MAX, TWO_HOURS, TWO_HOURS, dueNow,
+                FIVE_MINUTES, Duration.ofMinutes(75), FIVE_MINUTES);
+    }
+
+    /** A deploy does not ask Facebook again when the copy before it asked a moment ago. */
+    @Test
+    void aRestartWaitsForTheLastCopysTry() throws Exception {
+        FacebookPage facebook = mock(FacebookPage.class);
+        startedAfter(Duration.ofMinutes(2), Duration.ofMinutes(2), facebook).tick();
+        verify(facebook, never()).latest(any());
+    }
+
+    /** When the last copy's try failed, the restart keeps the slow pace too, so a login wall is not asked again soon. */
+    @Test
+    void aRestartAfterAFailedTryKeepsTheSlowPace() throws Exception {
+        FacebookPage facebook = mock(FacebookPage.class);
+        startedAfter(Duration.ofMinutes(10), Duration.ofHours(3), facebook).tick();
+        verify(facebook, never()).latest(any());
+    }
+
+    /** With a good try ten minutes ago, the posting time's quick pace asks again; with none on record, it asks at once. */
+    @Test
+    void aRestartStillAsksWhenItIsDue() throws Exception {
+        FacebookPage answered = mock(FacebookPage.class);
+        when(answered.latest(any())).thenReturn(List.of());
+        startedAfter(Duration.ofMinutes(10), Duration.ofMinutes(10), answered).tick();
+        verify(answered).latest(any());
+        FacebookPage fresh = mock(FacebookPage.class);
+        when(fresh.latest(any())).thenReturn(List.of());
+        startedAfter(null, null, fresh).tick();
+        verify(fresh).latest(any());
     }
 }

@@ -26,6 +26,7 @@ public class Tracker {
 
     public static final ZoneId AMMAN = ZoneId.of("Asia/Amman");
     private static final String LAST_CHECK = "last-good-check";
+    private static final String LAST_TRY = "last-try";
     private static final Logger log = LoggerFactory.getLogger(Tracker.class);
 
     private final FacebookPage facebook;
@@ -43,6 +44,8 @@ public class Tracker {
 
     private volatile Instant newest;          // when the newest post on record was made; read from the store at first
     private volatile Instant lastTry = Instant.EPOCH;
+    private volatile boolean triedBefore;   // whether the last try saved by an earlier start has been read yet
+    private volatile boolean failedBefore;  // that earlier start's last try got no answer, and none has come since
     private volatile Instant lastCheck;
     private volatile boolean recalled;      // whether a good check saved by an earlier start has been read yet
     private final Instant startedAt = Instant.now();
@@ -74,8 +77,13 @@ public class Tracker {
         if (newest == null) {
             newest = posts.newest().orElse(Instant.EPOCH);
         }
+        if (!triedBefore) {
+            triedBefore = true;
+            recallTry();
+        }
         // While a deploy runs two copies, only the one holding the lock asks Facebook.
-        if (Duration.between(lastTry, now).compareTo(interval(now, newest, lastError != null)) >= 0 && leader.holds()) {
+        boolean failed = lastError != null || failedBefore;
+        if (Duration.between(lastTry, now).compareTo(interval(now, newest, failed)) >= 0 && leader.holds()) {
             check();
         }
     }
@@ -105,6 +113,7 @@ public class Tracker {
 
     public synchronized void check() {
         lastTry = Instant.now();
+        save(LAST_TRY, lastTry);
         try {
             // A picture known only by its id (the history import) counts as known too.
             List<FacebookPage.Post> seen = facebook.latest(photoId -> posts.known(photoId, photoId));
@@ -120,7 +129,8 @@ public class Tracker {
             }
             lastCheck = Instant.now();
             lastError = null;
-            remember(lastCheck);
+            failedBefore = false;
+            save(LAST_CHECK, lastCheck);
         } catch (Exception e) {
             if (e instanceof InterruptedException) {
                 Thread.currentThread().interrupt();
@@ -164,14 +174,33 @@ public class Tracker {
         return Duration.between(since == null ? startedAt : since, now).compareTo(staleAfter()) < 0;
     }
 
-    private void remember(Instant at) {
+    /**
+     * Picks up where the copy before this one left off, so a deploy or a restart does not ask Facebook again straight
+     * away, nor sooner than the slow pace when that copy's last try got no answer.
+     */
+    private void recallTry() {
         if (settings == null) {
             return;
         }
         try {
-            settings.save(new Setting(LAST_CHECK, at.toString()));
+            settings.findById(LAST_TRY).map(s -> Instant.parse(s.getValue())).ifPresent(tried -> {
+                lastTry = tried;
+                Instant good = lastCheck();
+                failedBefore = good == null || tried.isAfter(good);
+            });
         } catch (RuntimeException e) {
-            log.warn("Could not save the last good check: {}", e.toString());
+            log.warn("Could not read the last try: {}", e.toString());
+        }
+    }
+
+    private void save(String name, Instant at) {
+        if (settings == null) {
+            return;
+        }
+        try {
+            settings.save(new Setting(name, at.toString()));
+        } catch (RuntimeException e) {
+            log.warn("Could not save {}: {}", name, e.toString());
         }
     }
     public String lastError() { return lastError; }
