@@ -214,6 +214,7 @@ h1 .logo { height: calc(.85em * 64 / 56); aspect-ratio: 1; margin-inline: calc(.
 
 .moves { display: flex; gap: 30px; margin-top: 16px; }
 .move { display: flex; flex-direction: column; }
+.move[hidden] { display: none; }
 .move .delta { font-size: 22px; font-weight: 700; letter-spacing: -.01em; line-height: 1.2; }
 .move .since { font-size: 14px; color: var(--soft); }
 .up { color: var(--up); }

@@ -310,7 +310,9 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     for (var i = posts.length - 1; i >= 0; i--) { if (posts[i].t < dayStart(latest.t)) { base = posts[i]; break; } }
     var md = $('moveday');
     md.hidden = !base || base === prev;
-    if (!md.hidden) {
+    // Its faint opening shapes go with it, so the shared opening never waits on them.
+    if (md.hidden) { md.querySelectorAll('.ghost').forEach(function (g) { g.remove(); }); }
+    else {
       var today = sameDay(latest.t, now);
       delta(md.querySelector('.delta'), val(latest) - val(base));
       iconText(md.querySelector('.since'), 'day', today ? 'Today' : fmtWeekday.format(latest.t));
