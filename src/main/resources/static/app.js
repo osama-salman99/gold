@@ -875,7 +875,34 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     }
   });
 
+  // The card at the foot of the prices: what all your gold sells for now and the gain since you paid, one tap from the
+  // locket. Only once your purchases have come and every one of them has a price.
+  function renderGlance() {
+    var g = $('glance'), paid = 0, worth = 0, priced = !!(mine && mine.length);
+    (mine || []).forEach(function (p) {
+      var price = priceOf(p.karat);
+      paid += p.paid;
+      if (price === null) { priced = false; } else { worth += p.grams * price; }
+    });
+    g.hidden = !priced;
+    if (!priced) { return; }
+    g.textContent = '';
+    g.appendChild(icon('chest'));
+    g.appendChild(document.createTextNode(Math.round(worth).toLocaleString('en-GB')));
+    var u = document.createElement('span'); u.className = 'unit'; u.textContent = 'JD'; g.appendChild(u);
+    var d = worth - paid, words = 'Your gold is worth ' + jd(worth) + ' JD at today\'s price';
+    if (paid > 0 && Math.abs(d) >= .0005) {
+      var pc = document.createElement('span'); pc.className = 'pct ' + (d > 0 ? 'up' : 'down');
+      pc.textContent = (d > 0 ? '▲ +' : '▼ −') + Math.abs(d / paid * 100).toFixed(1) + '%';
+      g.appendChild(pc);
+      words += ', ' + (d > 0 ? 'up ' : 'down ') + Math.abs(d / paid * 100).toFixed(1) + '% on the ' + jd(paid) + ' JD you paid';
+    }
+    g.setAttribute('aria-label', words + '. Opens your locket.');
+    g.title = words;
+  }
+
   function renderMine() {
+    renderGlance();
     var panel = $('mine'), locked = $('locked');
     $('mineghost').hidden = mine !== null;
     if (mine !== null) { $('mineghost').querySelectorAll('.ghost').forEach(function (g) { g.className = 'mshapes'; }); }
@@ -1302,6 +1329,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   $('tabs').classList.add('pilled');
   // The tabs are icons: a rising arrow over bars for the prices, a treasure chest for your locket.
   document.querySelectorAll('#tabs button').forEach(function (b) { b.appendChild(icon(b.dataset.t === 'locket' ? 'chest' : 'trend')); });
+  $('glance').addEventListener('click', function () { if (tab !== 'locket') { switchTab('locket'); } });
   $('tabs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && b.dataset.t !== tab) { switchTab(b.dataset.t); } });
   showTab(tab);
 

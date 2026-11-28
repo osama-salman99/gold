@@ -528,7 +528,8 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
 .locketview { padding-top: 8px; }
 
 /* ── where the numbers come from ── */
-.links { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 0; }
+.linksrow { display: flex; align-items: center; gap: 8px; margin: 4px 0 0; }
+.links { display: flex; flex-wrap: wrap; gap: 8px; }
 .links a, .links button {
     font: inherit;
     font-size: 15px;
@@ -549,9 +550,24 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
 .links a, .links button { width: var(--control); height: var(--control); box-sizing: border-box; padding: 0; justify-content: center; font-size: 18px; }
 .links .ic { margin: 0; top: 0; }
 .links img { width: 26px; height: 26px; border-radius: 5px; object-fit: cover; }
+/* Your gold, at the row's far end under the thumb: the locket's icon, what it is worth, and the gain since you paid. */
+.glance { margin-left: auto; min-width: 0; height: var(--control); box-sizing: border-box; display: inline-flex; align-items: center; gap: 8px;
+    padding: 0 14px; border-radius: 12px; border: 1px solid rgba(var(--lift), .13); background: rgba(var(--lift), .05);
+    font: inherit; font-size: 16px; font-weight: 700; color: var(--text); cursor: pointer; touch-action: manipulation;
+    font-variant-numeric: tabular-nums; white-space: nowrap; animation: glance .2s ease-out both; }
+.glance[hidden] { display: none; }
+.glance .ic { margin: 0; top: 0; color: var(--gold-ink); }
+.glance .unit { font-size: 12px; font-weight: 500; color: var(--soft); margin-left: -4px; }
+.glance .pct { font-size: 14px; font-weight: 600; }
+.glance .pct.up { color: var(--up); }
+.glance .pct.down { color: var(--down); }
+.glance:active { background: rgba(var(--lift), .12); }
+.glance:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+@keyframes glance { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .glance { animation: none; } }
 
 @media (hover: hover) and (pointer: fine) {
-    .btn:hover, .links a:hover, .links button:hover { background: rgba(var(--lift), .11); border-color: rgba(var(--lift), .2); }
+    .btn:hover, .links a:hover, .links button:hover, .glance:hover { background: rgba(var(--lift), .11); border-color: rgba(var(--lift), .2); }
     .ranges button:hover:not([aria-pressed="true"]) { color: var(--text); background: rgba(var(--lift), .06); }
     .bedit:hover { background: rgba(var(--lift), .05); }
     .btn.primary:hover { background: var(--gold); filter: brightness(1.06); }
@@ -603,7 +619,7 @@ dialog img { display: block; max-width: 100%; max-height: calc(88vh - 70px); bor
     .price .fils { font-size: min(64px, 15cqi); }
     .chartpanel { grid-area: chart; padding: 22px 24px 16px; margin-top: 18px; }
     .chartpanel .chart { height: 340px; }
-    .links { grid-area: links; }
+    .linksrow { grid-area: links; }
     .locketview { padding-top: 18px; }
     .mine:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-auto-flow: dense; column-gap: 32px; align-content: start; }
     .mine > * { grid-column: 1; }
@@ -612,6 +628,8 @@ dialog img { display: block; max-width: 100%; max-height: calc(88vh - 70px); bor
 @media (min-width: 1120px) {
     .wrap { max-width: none; }
     #tabs { display: none; }
+    /* The locket shows beside the prices here, so the glance at it would only repeat it. */
+    .glance:not([hidden]) { display: none; }
     #page { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); column-gap: 32px; align-items: start; align-content: start; }
     .layout[hidden] { display: grid; }
     .locketview[hidden] { display: block; }
@@ -664,7 +682,7 @@ i.g::after { content: ""; position: absolute; top: 0; bottom: 0; left: -200%; wi
     .layout:not([hidden]) { display: flex; flex-direction: column; min-height: calc(100svh - 170px); }
     .layout > .chartpanel { flex: 1 0 auto; align-self: stretch; display: flex; flex-direction: column; margin-top: 12px; }
     .chartpanel .chart { flex: 1 0 240px; height: auto; min-height: 0; max-height: 120cqi; }
-    .layout > .links { margin-top: 12px; }
+    .layout > .linksrow { margin-top: 12px; }
     .mine:not([hidden]) { display: flex; flex-direction: column; min-height: calc(100svh - 196px); }
     .mine > .minechart:not([hidden]) { flex: 1 0 auto; align-self: stretch; display: flex; flex-direction: column; margin-top: 16px; container-type: inline-size; }
     .minechart .chart { flex: 1 0 170px; height: auto; min-height: 0; max-height: 120cqi; }

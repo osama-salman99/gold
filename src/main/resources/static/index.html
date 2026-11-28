@@ -113,7 +113,11 @@ if (location.hash === '#locket') {
         <div class="chart" id="chart" data-noswipe><span class="ghost" aria-hidden="true"><i class="g" style="--w:calc(100% - 40px);--h:150px;margin-top:8px;border-radius:12px;opacity:.45"></i><i class="g" style="--w:60%;--h:10px;margin:10px 0 0 6%"></i></span></div>
       </section>
 
-      <nav class="links" id="links" aria-label="Source"><span class="ghost" aria-hidden="true"><i class="g" style="--w:var(--control);--h:var(--control);border-radius:12px"></i><i class="g" style="--w:var(--control);--h:var(--control);border-radius:12px"></i></span></nav>
+      <div class="linksrow">
+        <nav class="links" id="links" aria-label="Source"><span class="ghost" aria-hidden="true"><i class="g" style="--w:var(--control);--h:var(--control);border-radius:12px"></i><i class="g" style="--w:var(--control);--h:var(--control);border-radius:12px"></i></span></nav>
+        <!-- What your gold is worth now, at a glance; a tap opens the locket. Only for a signed-in owner of some gold. -->
+        <button type="button" class="glance" id="glance" hidden></button>
+      </div>
     </div>
 
     <!-- The gold you own. Personal, so behind the login: signed out, only a card that signs you in. -->
