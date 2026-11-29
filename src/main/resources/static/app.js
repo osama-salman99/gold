@@ -3,8 +3,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 (function () {
   'use strict';
 
-  var TZ = 'Asia/Amman';            // the syndicate's clock; every time on the page is the one on its picture
-  var AMMAN_OFFSET = 3 * 3600e3;    // Jordan keeps UTC+3 all year (since 2022), used to find its midnights
+  var AMMAN_OFFSET = 3 * 3600e3;    // the syndicate's clock (every time on the page is the one on its picture): Jordan keeps UTC+3 all year since 2022
   var DAY = 86400e3;
   var REFRESH = 60e3;
 
@@ -62,16 +61,18 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   // ── formatting ──
 
-  var fmtTime = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false });
-  var fmtWeekday = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, weekday: 'short' });
-  var fmtParts = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, day: 'numeric', month: 'numeric', weekday: 'short' });
+  // Times are written by hand on Amman's clock (UTC+3 all year, as above). The browser's time-zone formatting loads its
+  // zone tables on first use, which cost the opening ~70-130 ms of a slowed phone-like test before any price was drawn.
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  // en-GB writes September as "Sept"; three letters for every month keeps the axis even.
-  function parts(t) { var o = {}; fmtParts.formatToParts(t).forEach(function (x) { o[x.type] = x.value; }); return o; }
-  var fmtYear = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, year: 'numeric' });
-  var fmtMonth = { format: function (t) { return MONTHS[+parts(t).month - 1]; } };
-  var fmtDayMonth = { format: function (t) { var o = parts(t); return +o.day + ' ' + MONTHS[+o.month - 1]; } };
-  var fmtFull = { format: function (t) { var o = parts(t); return o.weekday + ' ' + (+o.day) + ' ' + MONTHS[+o.month - 1]; } };
+  var WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  function amman(t) { return new Date(+t + AMMAN_OFFSET); }   // read with the getUTC… methods
+  function pad2(v) { return (v < 10 ? '0' : '') + v; }
+  var fmtTime = { format: function (t) { var d = amman(t); return pad2(d.getUTCHours()) + ':' + pad2(d.getUTCMinutes()); } };
+  var fmtWeekday = { format: function (t) { return WEEKDAYS[amman(t).getUTCDay()]; } };
+  var fmtYear = { format: function (t) { return String(amman(t).getUTCFullYear()); } };
+  var fmtMonth = { format: function (t) { return MONTHS[amman(t).getUTCMonth()]; } };
+  var fmtDayMonth = { format: function (t) { var d = amman(t); return d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()]; } };
+  var fmtFull = { format: function (t) { var d = amman(t); return WEEKDAYS[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()]; } };
 
   function n3(v) { return v.toFixed(3); }
   function dayStart(t) { return Math.floor((t + AMMAN_OFFSET) / DAY) * DAY - AMMAN_OFFSET; }
@@ -1102,9 +1103,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     return y ? y + (y === 1 ? ' year' : ' years') + (mo ? ' ' + mo : '') : mo;
   }
   function today() {
-    var o = {}; new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' })
-      .formatToParts(Date.now()).forEach(function (x) { o[x.type] = x.value; });
-    return o.year + '-' + o.month + '-' + o.day;
+    var d = amman(Date.now());
+    return d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate());
   }
   // A sign-out adds the way back in, after the words.
   function showProblem(text, signIn) {
