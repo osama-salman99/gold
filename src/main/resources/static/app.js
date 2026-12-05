@@ -848,7 +848,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     return out;
   }
   var locketChart = makeChart({
-    box: $('mchart'), ranges: $('mranges'), sum: $('mchartsum'), range: 0, marks: false,
+    box: $('mchart'), ranges: $('mranges'), sum: $('mchartsum'), range: 90, marks: false,
     points: locketPoints,
     empty: function () { return 'The chart starts with the next post.'; },
     minSpan: function (top) { return Math.max(1, top * .01); },
