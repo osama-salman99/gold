@@ -621,7 +621,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   // The prices tab: the chosen karat and side.
   var priceChart = makeChart({
-    box: $('chart'), ranges: $('ranges'), sum: $('chartsum'), range: 7, marks: true,
+    box: $('chart'), ranges: $('ranges'), sum: $('chartsum'), range: 90, marks: true,
     points: function () { return posts.map(function (p) { return { t: p.t, v: val(p), post: p }; }); },
     empty: function (pts) {
       return pts.length ? 'The chart starts with the next post.' : offline ? "Prices show as soon as Gold's server answers." : 'No prices yet.';
