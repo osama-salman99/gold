@@ -17,7 +17,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * Facebook blocks the VPS but not Cloudflare, so the pages go through Gold's Worker. A local server stands in for the
+ * Facebook may block a server but not Cloudflare, so the pages go through Gold's Worker. A local server stands in for the
  * Worker: it checks the token as the real one does and answers for Facebook from the saved photos tab.
  */
 class FacebookPageRelayTest {

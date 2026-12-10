@@ -33,7 +33,7 @@ import work.osmosis.gold.source.Tracker;
         "gold.data-dir=build/test-data",
         // Nothing listens here, so the background check never reaches Facebook from a test.
         "gold.facebook.page-url=http://127.0.0.1:9/",
-        // ...and osmosis-auth is never reachable: only the owner, who needs no lookup, gets in.
+        // ...and the sign-in service is never reachable: only the owner, who needs no lookup, gets in.
         "osmosis.auth.lookup-url=http://127.0.0.1:9/api/me"
 })
 @AutoConfigureMockMvc
@@ -84,7 +84,7 @@ class PurchaseApiTest {
 
     @Test
     void addsListsAndDeletesPurchases() throws Exception {
-        mvc.perform(json(post("/api/purchases"), "{\"boughtOn\":\"2025-03-01\",\"karat\":\"k21\",\"grams\":10,\"paid\":600}"))
+        mvc.perform(json(post("/api/purchases"), "{\"boughtOn\":\"2025-01-01\",\"karat\":\"k21\",\"grams\":10,\"paid\":600}"))
                 .andExpect(status().isOk());
         String body = mvc.perform(json(post("/api/purchases"), "{\"boughtOn\":\"2026-01-15\",\"karat\":\"k21\",\"grams\":\"5.25\",\"paid\":400}"))
                 .andExpect(status().isOk())
@@ -108,7 +108,7 @@ class PurchaseApiTest {
 
     @Test
     void correctsAPurchaseInPlace() throws Exception {
-        mvc.perform(json(post("/api/purchases"), "{\"boughtOn\":\"2025-03-01\",\"karat\":\"k21\",\"grams\":10,\"paid\":600}"))
+        mvc.perform(json(post("/api/purchases"), "{\"boughtOn\":\"2025-01-01\",\"karat\":\"k21\",\"grams\":10,\"paid\":600}"))
                 .andExpect(status().isOk());
         String body = mvc.perform(json(post("/api/purchases"), "{\"boughtOn\":\"2026-01-15\",\"karat\":\"k21\",\"grams\":5,\"paid\":400}"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();

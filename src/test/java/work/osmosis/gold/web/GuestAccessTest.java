@@ -34,8 +34,9 @@ import work.osmosis.gold.domain.Purchase;
 import work.osmosis.gold.domain.PurchaseRepository;
 
 /**
- * Signed-in people who are not the owner hold what osmosis-auth (faked here) says. Everyone still sees the prices;
- * gold:view reads the owner's purchases but cannot add or delete; a guest of another app gets the "no access" page for
+ * Signed-in people who are not the owner hold what the sign-in service (faked here) says. Everyone still sees the
+ * prices; gold:view reads the owner's purchases but cannot add or delete; a guest of another app gets the "no access"
+ * page for
  * the Locket, never the login.
  */
 @SpringBootTest(properties = {"SSO_SIGNING_KEY=" + TestCookies.KEY,

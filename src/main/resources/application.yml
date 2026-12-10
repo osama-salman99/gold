@@ -4,8 +4,8 @@ spring:
   datasource:
     # PostgreSQL, which two copies of the app can share while one hands over to the other.
     # The password comes from the environment (GOLD_DB_PASSWORD).
-    url: jdbc:postgresql://localhost:5432/gold
-    username: gold
+    url: ${GOLD_DB_URL:jdbc:postgresql://localhost:5432/gold}
+    username: ${GOLD_DB_USER:gold}
     password: ${GOLD_DB_PASSWORD:}
     hikari:
       # Kept small: several apps can share one PostgreSQL server's connections.
@@ -24,18 +24,18 @@ spring:
         cachecontrol:
           # With no login wall nothing marks these files uncacheable, and Cloudflare then gives every .css, .js and
           # icon four hours in the browser, so a phone would run the old page after a deploy. Cloudflare overwrites
-          # no-cache with its four hours too (seen 2026-10-26); only no-store gets through, as on the walled apps.
+          # no-cache with its four hours too; only no-store gets through.
           no-store: true
 
 server:
   port: 8310
   address: 127.0.0.1
-  # Caddy terminates TLS; honour X-Forwarded-* so redirects use the external https host.
+  # A web server in front terminates TLS; honour X-Forwarded-* so redirects use the external https host.
   forward-headers-strategy: framework
 
 management:
   server:
-    # Actuator on its own 127.0.0.1-only port, never proxied; the deployer polls it to decide rollback.
+    # Health on its own 127.0.0.1-only port, never proxied, for a deployer to check.
     port: 8311
     address: 127.0.0.1
   endpoints:
@@ -52,7 +52,7 @@ osmosis:
     # stay public for everyone (@PublicEndpoint on their handlers, public-paths for the page and icons).
     service: gold
     app-name: Gold
-    # The fleet's login wall covers everything not listed here. The prices, their pictures and the page itself are
+    # The sign-in wall covers everything not listed here. The prices, their pictures and the page itself are
     # public; your purchases (/api/purchases) and the sign-in link (/mine) are not.
     public-paths: /,/index.html,/manifest.json,/icon-192.png,/icon-512.png,/icon-maskable-512.png,/api/prices,/api/image/**,/startup-dark.png,/fonts/**
 
@@ -65,10 +65,10 @@ gold:
     # The Syndicate's page. Facebook shows its newest post to search-engine crawlers without a login.
     page-url: https://www.facebook.com/jjsjo/
     user-agent: Googlebot/2.1
-    # Facebook sends the VPS to its login but not Cloudflare, so the pages are fetched through Gold's own Worker
-    # (relay/facebook-relay.js). Its token comes from a secrets file; without one, Facebook is asked
-    # directly.
-    relay-url: REDACTED
+    # Facebook may send a server to its login but not Cloudflare, so the pages can be fetched through a Cloudflare
+    # Worker (relay/facebook-relay.js) at GOLD_RELAY_URL, with its token in GOLD_RELAY_TOKEN. Without them, Facebook
+    # is asked directly.
+    relay-url: ${GOLD_RELAY_URL:}
     relay-token: ${GOLD_RELAY_TOKEN:}
   # Where the official pictures are kept, one file per post, relative to the working directory.
   data-dir: data

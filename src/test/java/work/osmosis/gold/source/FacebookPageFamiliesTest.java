@@ -15,7 +15,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * Facebook blocks the VPS's IPv6 and IPv4 addresses separately. Two local servers stand in for it on one made-up
+ * Facebook blocks a server's IPv6 and IPv4 addresses separately. Two local servers stand in for it on one made-up
  * host, one per connection type, and either can be made to send Gold to the login page.
  */
 class FacebookPageFamiliesTest {

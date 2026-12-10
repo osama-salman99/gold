@@ -692,7 +692,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   $('photo').addEventListener('cancel', function (e) { e.preventDefault(); closePhoto(); });
 
   // ── your gold: what you bought, and what it would sell for at today's price ──
-  // Personal, so it lives behind the fleet's login: signed out, /api/purchases answers with a redirect to the
+  // Personal, so it lives behind the login: signed out, /api/purchases answers with a redirect to the
   // login, and the page shows only a lock in the bar that signs you in. Signed in without a Gold privilege it answers
   // 403; the same card then leads to the page that says to ask the owner.
 
@@ -704,7 +704,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   var formKarat = 'k21';
   var addKarat = 'k21';             // the karat a new purchase starts on: the last one added, not the last one edited
   // A purchase just deleted, kept here for five seconds so Undo can bring it back; the server only hears about it when
-  // the time is up, another delete comes, or the app goes to the background (Cart's way).
+  // the time is up, another delete comes, or the app goes to the background.
   var gone = null;
   var fmtBought = { format: function (iso) { var p = iso.split('-'); return +p[2] + ' ' + MONTHS[+p[1] - 1] + ' ' + p[0]; } };
   function jd(v) { return v.toLocaleString('en-GB', { minimumFractionDigits: 3, maximumFractionDigits: 3 }); }
@@ -752,7 +752,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var ask = function () { return fetch('/api/purchases', { cache: 'no-store', credentials: 'same-origin', redirect: 'manual' }); };
     return (early ? early.catch(ask) : ask())
       .then(function (r) {
-        // Signed out, or no Gold: nothing this phone kept for the app stays, as everywhere in the fleet. Gold keeps only
+        // Signed out, or no Gold: nothing this phone kept for the app stays. Gold keeps only
         // the public prices, so a later answer may keep them again; nothing of the account is ever kept.
         if (r.type === 'opaqueredirect' || r.status === 0 || r.status === 302) { forgetKept(); closeLocket('out'); return; }
         if (r.status === 403) { forgetKept(); closeLocket('noaccess'); return; }
@@ -1343,7 +1343,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   $('tabs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && b.dataset.t !== tab) { switchTab(b.dataset.t); } });
   showTab(tab);
 
-  // Swiping the page left or right moves to the other tab, as in Health. Only a clear sideways flick counts:
+  // Swiping the page left or right moves to the other tab. Only a clear sideways flick counts:
   // 60px, mostly sideways, within 600ms. Left alone: swipes that start on the tabs, in a form field, in
   // anything that scrolls sideways, on anything marked data-noswipe (the chart, which a sideways drag reads),
   // or within 24px of the screen edge, where the browser's own back/forward swipe lives.

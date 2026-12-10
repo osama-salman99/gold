@@ -23,7 +23,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import work.osmosis.gold.domain.PurchaseRepository;
 
 /**
- * The owner's cookie (the contract's v1 vector) opens the Locket, adding and deleting included, with osmosis-auth
+ * The owner's cookie (the contract's v1 vector) opens the Locket, adding and deleting included, with the sign-in service
  * unreachable. A guest, who does need the lookup, then holds nothing.
  */
 @SpringBootTest(properties = {"SSO_SIGNING_KEY=" + TestCookies.KEY,
@@ -32,7 +32,7 @@ import work.osmosis.gold.domain.PurchaseRepository;
         "gold.data-dir=build/test-data",
         // Nothing listens here, so the background check never reaches Facebook from a test.
         "gold.facebook.page-url=http://127.0.0.1:9/",
-        // ...and osmosis-auth is never reachable: only the owner, who needs no lookup, gets in.
+        // ...and the sign-in service is never reachable: only the owner, who needs no lookup, gets in.
         "osmosis.auth.lookup-url=http://127.0.0.1:9/api/me"
 })
 @AutoConfigureMockMvc

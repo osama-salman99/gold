@@ -1,7 +1,7 @@
 # Gold
 
-https://gold.example.test — the official Jordanian gold prices at a glance. The prices are public; your own
-purchases sit behind the fleet's login.
+The official Jordanian gold prices at a glance, at `gold.<your domain>`. The prices are public; your own
+purchases sit behind the sign-in of [auth-core](https://github.com/osama-salman99/auth-core).
 
 The page follows one karat (24K, 21K or 18K, 21K at first) and one side (buy, what you pay a shop, or sell, what a
 shop pays you; the Syndicate's picture names them the other way round, from the shop's side); two switches above the price choose them. The
@@ -25,14 +25,14 @@ The Jewelers Syndicate (نقابة أصحاب محلات تجارة وصياغة
 on its Facebook page, https://www.facebook.com/jjsjo/, several times a day. Its own website's price table is
 out of date, and news sites copy the picture late, so neither is used.
 
-- **Checking.** Facebook's pages are fetched the way a search engine sees them (no login). Since 2026-10-26
-  Facebook sends search engines to the login on the page itself or on its photos tab, and which one flips by the
+- **Checking.** Facebook's pages are fetched the way a search engine sees them (no login). Facebook sometimes
+  sends search engines to the login on the page itself or on its photos tab, and which one flips by the
   hour and by address, so Gold reads the newest pictures from whichever answers (photos tab first), then
   opens only an unseen picture's own page, which gives the post's exact publish time and the full picture.
-  Since 2026-10-30 Facebook sends the VPS to its login over both IPv4 and IPv6 but still shows the page to
-  Cloudflare, so the pages are fetched through Gold's own Cloudflare Worker (`relay/facebook-relay.js`)
-  . It only fetches www.facebook.com and only for requests carrying the token in
-  `a secrets file`; without that file Gold asks Facebook directly. Pictures come straight from
+  Facebook can send a server to its login over both IPv4 and IPv6 for days while still showing the page to
+  Cloudflare, so the pages can go through a Cloudflare Worker (`relay/facebook-relay.js`, deploy steps at its top).
+  It only fetches www.facebook.com and only for requests carrying its token; without `GOLD_RELAY_URL` Gold asks
+  Facebook directly. Pictures come straight from
   Facebook's picture servers. Around the Syndicate's usual posting times (10:00 and 17:00 Amman time) Gold asks every 5 minutes until
   that post is in, so a new price shows within minutes; otherwise every 2 hours, day and night, and always every 2 hours
   after a failed check (`gold.check.*` in `application.yml`). The last try is kept in the database, so a deploy or a
@@ -41,7 +41,7 @@ out of date, and news sites copy the picture late, so neither is used.
 - **Reading the picture.** `read/` reads the date, time and the sell and buy prices for 24K, 21K and 18K by
   matching the digits against the picture's own font. It refuses rather than guesses: a picture it cannot read
   is kept, shown as a link, and not used for prices.
-- **Keeping.** Every post is stored in the VPS's PostgreSQL (database `gold`) with its picture in `data/images/`, so each
+- **Keeping.** Every post is stored in PostgreSQL (database `gold`) with its picture in `data/images/`, so each
   price can be checked against the original.
 
 ## Older posts
@@ -64,5 +64,20 @@ renamed `posts.json.done`.
 
 ## Running
 
-Ports 8310 (app) and 8311 (health), and 8315/8316 for the second copy a deploy starts, all on 127.0.0.1 behind Caddy. Build with
-`./gradlew clean build --parallel`; releases are built on the VPS runner and deployed by Deploy (deploy.example.test).
+Java 25 and Spring Boot 4, with auth-core and version-core as submodules
+(`git clone --recurse-submodules`), and `curl` on the server. Build with `./gradlew clean build --parallel`;
+tests use an in-memory database.
+
+Settings, as environment variables:
+
+| Setting | What it is |
+|---|---|
+| `BASE_DOMAIN` | Your domain; the sign-in page is `auth.<domain>` |
+| `ADMIN_USERNAME` | The owner's login name |
+| `SSO_SIGNING_KEY` | The key the sign-in service signs its cookies with |
+| `GOLD_DB_URL` | PostgreSQL address (default `jdbc:postgresql://localhost:5432/gold`) |
+| `GOLD_DB_USER`, `GOLD_DB_PASSWORD` | Its login (user default `gold`) |
+| `GOLD_RELAY_URL`, `GOLD_RELAY_TOKEN` | Optional: the Facebook relay Worker and its token |
+
+The app listens on 127.0.0.1:8310 with its health check on 8311; put a web server with TLS in front.
+Pushes to `master` build a release.

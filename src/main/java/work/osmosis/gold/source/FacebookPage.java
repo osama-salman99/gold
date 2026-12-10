@@ -17,17 +17,17 @@ import org.springframework.stereotype.Component;
 
 /**
  * The Syndicate's Facebook page, read the way a search engine sees it. A logged-out browser only gets the login
- * wall. Since 2026-10-26 crawlers get it too, on the page itself or on its photos tab, and which of the two flips
+ * wall. Crawlers sometimes get it too, on the page itself or on its photos tab, and which of the two flips
  * by the hour and by address. Both list the newest pictures, newest first, so whichever answers is used. Each
  * photo's own page carries the post's id, publish time and full picture.
  *
- * <p>Facebook also blocks the VPS's IPv6 and IPv4 addresses separately, and that flips too. Java's own web client
+ * <p>Facebook also blocks a server's IPv6 and IPv4 addresses separately, and that flips too. Java's own web client
  * can't pick one per request, so the pages and pictures are fetched with curl, over whichever got through last and
  * then the other.
  *
- * <p>Since 2026-10-30 it blocks both for days at a time, while Cloudflare still gets the page. So when a relay is set
+ * <p>It can block both for days at a time, while Cloudflare still gets the page. So when a relay is set
  * up (the Worker in relay/, with its token), the pages go through it; the pictures still come straight from
- * Facebook's picture servers, which never blocked the VPS.
+ * Facebook's picture servers, which have not blocked servers.
  */
 @Component
 public class FacebookPage {

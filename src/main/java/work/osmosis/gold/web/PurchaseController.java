@@ -28,7 +28,7 @@ import work.osmosis.gold.source.Tracker;
 
 /**
  * Your own purchases. Every path here is behind the login wall: only the prices are listed as public in
- * application.yml, so a visitor without the fleet's login cookie is sent to the login instead. Reading them needs
+ * application.yml, so a visitor without the login cookie is sent to the login instead. Reading them needs
  * gold:view, changing them gold:edit.
  */
 @RestController
@@ -101,7 +101,7 @@ public class PurchaseController {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(body());
     }
 
-    /** The token the page needs before it may change anything, as on the fleet's other pages. */
+    /** The token the page needs before it may change anything. */
     @GetMapping("/api/csrf")
     @RequiresPrivilege("gold:*") // the page asks for it before a change; who may change is checked on the change
     public Map<String, String> csrf(CsrfToken token) {
