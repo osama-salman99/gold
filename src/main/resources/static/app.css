@@ -683,6 +683,8 @@ i.g::after { content: ""; position: absolute; top: 0; bottom: 0; left: -200%; wi
    (at most 1.2 times its width). */
 @media (min-width: 720px) and (max-width: 1119px) and (min-height: 960px) and (orientation: portrait) {
     .layout:not([hidden]) { display: flex; flex-direction: column; min-height: calc(100svh - 170px); }
+    /* Full width: the grid's align-items: start would shrink the price to its contents, and as a size container it has none, so the price drew at 0px. */
+    .layout > .hero { align-self: stretch; }
     .layout > .chartpanel { flex: 1 0 auto; align-self: stretch; display: flex; flex-direction: column; margin-top: 12px; }
     .chartpanel .chart { flex: 1 0 240px; height: auto; min-height: 0; max-height: 120cqi; }
     .layout > .linksrow { margin-top: 12px; }

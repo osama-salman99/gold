@@ -532,23 +532,31 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var path = steps(function (p) { return p.v; });
     el('path', { d: path + 'V' + (m.t + ph) + 'H' + X(t0).toFixed(1) + 'Z', fill: 'url(#' + gid + ')' }, svg);
     // Where each period starts, over the fill so it shows the whole height, and just into the labels below.
+    // The high and the low, labelled: centred on the point, or held inside the plot by its nearer end near either edge.
+    function markAt(p, above) {
+      var x = X(Math.max(p.t, t0)), anchor = 'middle';
+      if (x < m.l + 40) { x = Math.max(m.l, x - 4); anchor = 'start'; }
+      else if (x > m.l + pw - 40) { x = Math.min(m.l + pw, x + 4); anchor = 'end'; }
+      var text = (above ? 'High ' : 'Low ') + c.markText(p.v), w = text.length * 6.5;
+      var y = above ? Y(p.v) - 8 : Y(p.v) + 16;
+      var left = anchor === 'start' ? x : anchor === 'end' ? x - w : x - w / 2;
+      return { x: x, y: y, anchor: anchor, text: text, l: left - 4, r: left + w + 4, top: y - 12, bottom: y + 4 };
+    }
+    var marks = c.marks && hi !== lo ? [markAt(hi, true), markAt(lo, false)] : [];
+    // A period's line breaks where a label sits on it, so it never runs through the text.
     bands.cuts.forEach(function (t) {
-      var x = Math.round(X(t)) + .5;
-      el('line', { class: 'sep', x1: x, x2: x, y1: m.t, y2: m.t + ph + 5 }, svg);
+      var x = Math.round(X(t)) + .5, from = m.t, to = m.t + ph + 5;
+      marks.filter(function (k) { return x > k.l && x < k.r; }).sort(function (a, b) { return a.top - b.top; }).forEach(function (k) {
+        if (k.top > from + 2) { el('line', { class: 'sep', x1: x, x2: x, y1: from, y2: k.top }, svg); }
+        from = Math.max(from, k.bottom);
+      });
+      if (to > from + 2) { el('line', { class: 'sep', x1: x, x2: x, y1: from, y2: to }, svg); }
     });
     if (two) { el('path', { class: 'line paid', d: steps(function (p) { return p.w; }) }, svg); }
     el('path', { class: 'line', d: path }, svg);
 
-    // The high and the low, labelled; the latest as a dot at the end.
-    function mark(p, above) {
-      // Centred on the point, or held inside the plot by its nearer end near either edge.
-      var x = X(Math.max(p.t, t0)), anchor = 'middle';
-      if (x < m.l + 40) { x = Math.max(m.l, x - 4); anchor = 'start'; }
-      else if (x > m.l + pw - 40) { x = Math.min(m.l + pw, x + 4); anchor = 'end'; }
-      el('text', { class: 'tick mark', x: x, y: above ? Y(p.v) - 8 : Y(p.v) + 16, 'text-anchor': anchor }, svg)
-        .textContent = (above ? 'High ' : 'Low ') + c.markText(p.v);
-    }
-    if (c.marks && hi !== lo) { mark(hi, true); mark(lo, false); }
+    // The high and the low; the latest as a dot at the end.
+    marks.forEach(function (k) { el('text', { class: 'tick mark', x: k.x, y: k.y, 'text-anchor': k.anchor }, svg).textContent = k.text; });
     el('circle', { class: 'dot', cx: X(now), cy: Y(latest.v), r: 4.5 }, svg);
 
     var cross = el('line', { class: 'cross', y1: m.t - 6, y2: m.t + ph, visibility: 'hidden' }, svg);
