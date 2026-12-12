@@ -53,6 +53,11 @@ public class FacebookPage {
     private final String relayToken;
     /** The host whose addresses go through the relay: the page's. */
     private final String pageHost;
+    /**
+     * Whether only https and only Facebook's own picture servers are asked. Always so in the running app; the tests
+     * turn it off to stand in for Facebook with plain local servers under made-up names.
+     */
+    private final boolean facebookOnly;
     /** The connection that got through last, tried first next time. */
     private volatile Family first = Family.IPV6;
 
@@ -73,15 +78,21 @@ public class FacebookPage {
             @Value("${gold.facebook.user-agent}") String userAgent,
             @Value("${gold.facebook.relay-url:}") String relayUrl,
             @Value("${gold.facebook.relay-token:}") String relayToken) {
-        this(pageUrl, userAgent, List.of(), relayUrl, relayToken);
+        this(pageUrl, userAgent, List.of(), relayUrl, relayToken, true);
     }
 
     /** With extra curl arguments, which the tests use to point a made-up host at local servers. */
     FacebookPage(String pageUrl, String userAgent, List<String> curlArgs) {
-        this(pageUrl, userAgent, curlArgs, "", "");
+        this(pageUrl, userAgent, curlArgs, "", "", false);
     }
 
     FacebookPage(String pageUrl, String userAgent, List<String> curlArgs, String relayUrl, String relayToken) {
+        this(pageUrl, userAgent, curlArgs, relayUrl, relayToken, false);
+    }
+
+    private FacebookPage(String pageUrl, String userAgent, List<String> curlArgs, String relayUrl, String relayToken,
+            boolean facebookOnly) {
+        this.facebookOnly = facebookOnly;
         this.pageUrl = pageUrl;
         this.userAgent = userAgent;
         this.curlArgs = curlArgs;
@@ -130,12 +141,34 @@ public class FacebookPage {
 
     /** Downloads a picture. Its address expires within days, so this is done as soon as the post is seen. */
     public byte[] download(String imageUrl) throws IOException, InterruptedException {
+        // The address comes out of the page, so it is only asked for when it is one of Facebook's picture servers:
+        // never this server, its network or anywhere else a changed page could point.
+        if (facebookOnly && !facebookPicture(imageUrl)) {
+            throw new IOException("The picture's address is not one of Facebook's picture servers");
+        }
         // Only formats the JDK can read: offered AVIF or WebP, the CDN sends those instead.
         byte[] body = fetch(imageUrl, "image/jpeg,image/png");
         if (body.length < 1000) {
             throw new IOException("The picture could not be downloaded (" + body.length + " bytes)");
         }
         return body;
+    }
+
+    /**
+     * Whether an address is a picture on Facebook's own servers: https, the usual port, and a host under fbcdn.net
+     * (scontent-..., where a photo page sends its full picture) or lookaside.fbsbx.com (what it sends to Cloudflare).
+     */
+    static boolean facebookPicture(String url) {
+        URI uri;
+        try {
+            uri = new URI(url.strip());
+        } catch (Exception e) {
+            return false;
+        }
+        String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase(java.util.Locale.ROOT);
+        return "https".equalsIgnoreCase(uri.getScheme()) && uri.getRawUserInfo() == null
+                && (uri.getPort() == -1 || uri.getPort() == 443)
+                && (host.endsWith(".fbcdn.net") || host.equals("lookaside.fbsbx.com"));
     }
 
     /** The pictures on the photos tab or the page's photo grid, newest first. Each id is kept once. */
@@ -232,6 +265,9 @@ public class FacebookPage {
                 "-A", userAgent, "-H", "Accept-Language: en", "-w", ANSWER));
         if (accept != null) {
             cmd.addAll(List.of("-H", "Accept: " + accept));
+        }
+        if (facebookOnly) {
+            cmd.addAll(List.of("--proto", "=https"));
         }
         if (relayed) {
             // The token goes in through stdin, so it never shows in the process list.
