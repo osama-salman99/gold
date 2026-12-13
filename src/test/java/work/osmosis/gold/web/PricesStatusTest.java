@@ -13,7 +13,7 @@ import tools.jackson.databind.json.JsonMapper;
 import work.osmosis.gold.source.Tracker;
 
 /** The warning beside the post time waits for two missed checks, also right after Gold has started. */
-@SpringBootTest(properties = {"SSO_SIGNING_KEY=" + TestCookies.KEY,
+@SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:${random.uuid};DB_CLOSE_DELAY=-1",
         "management.server.port=0",
         "gold.data-dir=build/test-data-status",

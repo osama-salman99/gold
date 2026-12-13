@@ -14,22 +14,35 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.junit.jupiter.api.AfterAll;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 
 /**
  * The page may be kept in the browser's back/forward cache (no-cache: still checked with the server),
  * so coming back to the app shows the page where it was left. Its stylesheets, script and the API keep no-store.
  */
-@SpringBootTest(properties = {"SSO_SIGNING_KEY=" + PageCacheTest.KEY,
+@SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:${random.uuid};DB_CLOSE_DELAY=-1",
         "management.server.port=0",
         "gold.data-dir=build/test-data",
         // Nothing listens here, so the background check never reaches Facebook from a test.
-        "gold.facebook.page-url=http://127.0.0.1:9/",
-        // The owner needs no lookup, so the login service is never reached.
-        "osmosis.auth.lookup-url=http://127.0.0.1:9/api/me"
+        "gold.facebook.page-url=http://127.0.0.1:9/"
 })
 @AutoConfigureMockMvc
 class PageCacheTest {
+
+    static final FakeAuthServer AUTH = FakeAuthServer.start(PageCacheTest.KEY);
+
+    @DynamicPropertySource
+    static void lookup(DynamicPropertyRegistry registry) {
+        registry.add("osmosis.auth.lookup-url", AUTH::url);
+    }
+
+    @AfterAll
+    static void stopAuth() {
+        AUTH.close();
+    }
 
     static final String KEY = "cache-test-key";
 

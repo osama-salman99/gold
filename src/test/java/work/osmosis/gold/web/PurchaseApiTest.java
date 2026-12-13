@@ -23,21 +23,34 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.junit.jupiter.api.AfterAll;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import work.osmosis.gold.domain.PurchaseRepository;
 import work.osmosis.gold.source.Tracker;
 
 /** Purchases are personal: only a signed-in visitor sees or changes them, while the prices stay public. */
-@SpringBootTest(properties = {"SSO_SIGNING_KEY=" + TestCookies.KEY,
+@SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:${random.uuid};DB_CLOSE_DELAY=-1",
         "management.server.port=0",
         "gold.data-dir=build/test-data",
         // Nothing listens here, so the background check never reaches Facebook from a test.
-        "gold.facebook.page-url=http://127.0.0.1:9/",
-        // ...and the sign-in service is never reachable: only the owner, who needs no lookup, gets in.
-        "osmosis.auth.lookup-url=http://127.0.0.1:9/api/me"
+        "gold.facebook.page-url=http://127.0.0.1:9/"
 })
 @AutoConfigureMockMvc
 class PurchaseApiTest {
+
+    static final FakeAuthServer AUTH = FakeAuthServer.start(TestCookies.KEY);
+
+    @DynamicPropertySource
+    static void lookup(DynamicPropertyRegistry registry) {
+        registry.add("osmosis.auth.lookup-url", AUTH::url);
+    }
+
+    @AfterAll
+    static void stopAuth() {
+        AUTH.close();
+    }
 
     private static final Cookie SIGNED_IN = new Cookie(SsoCookie.NAME,
             SsoCookie.mint(TestCookies.KEY, "owner", System.currentTimeMillis() / 1000 + 3600));

@@ -39,7 +39,7 @@ import work.osmosis.gold.domain.PurchaseRepository;
  * page for
  * the Locket, never the login.
  */
-@SpringBootTest(properties = {"SSO_SIGNING_KEY=" + TestCookies.KEY,
+@SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:${random.uuid};DB_CLOSE_DELAY=-1",
         "management.server.port=0",
         "gold.data-dir=build/test-data",
@@ -48,7 +48,7 @@ import work.osmosis.gold.domain.PurchaseRepository;
 @AutoConfigureMockMvc
 class GuestAccessTest {
 
-    static final FakeAuthServer AUTH = FakeAuthServer.start()
+    static final FakeAuthServer AUTH = FakeAuthServer.start(TestCookies.KEY)
             .grant("alice", "notes:edit")
             .grant("viewer", "gold:view");
 

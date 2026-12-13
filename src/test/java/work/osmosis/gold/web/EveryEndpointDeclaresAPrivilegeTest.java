@@ -21,13 +21,13 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
  * Walks every handler the app registers: each says who may use it, and says what this table expects, so
  * a route cannot quietly become public or change privilege. A new endpoint must be added here.
  */
-@SpringBootTest(properties = {"SSO_SIGNING_KEY=" + TestCookies.KEY,
+@SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:${random.uuid};DB_CLOSE_DELAY=-1",
         "management.server.port=0",
         "gold.data-dir=build/test-data",
         // Nothing listens here, so the background check never reaches Facebook from a test.
         "gold.facebook.page-url=http://127.0.0.1:9/",
-        // ...and osmosis-auth is never reachable: only the owner, who needs no lookup, gets in.
+        // ...and osmosis-auth is never reachable, so nobody is signed in.
         "osmosis.auth.lookup-url=http://127.0.0.1:9/api/me"
 })
 class EveryEndpointDeclaresAPrivilegeTest {

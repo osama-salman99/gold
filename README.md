@@ -73,8 +73,6 @@ Settings, as environment variables:
 | Setting | What it is |
 |---|---|
 | `BASE_DOMAIN` | Your domain; the sign-in page is `auth.<domain>` |
-| `ADMIN_USERNAME` | The owner's login name |
-| `SSO_SIGNING_KEY` | The key the sign-in service signs its cookies with |
 | `GOLD_DB_URL` | PostgreSQL address (default `jdbc:postgresql://localhost:5432/gold`) |
 | `GOLD_DB_USER`, `GOLD_DB_PASSWORD` | Its login (user default `gold`) |
 | `GOLD_RELAY_URL`, `GOLD_RELAY_TOKEN` | Optional: the Facebook relay Worker and its token |

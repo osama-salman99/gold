@@ -37,10 +37,23 @@ final class TestCookies {
 
     /** A v2 cookie for {@code user}, valid for an hour. */
     static Cookie guest(String user) {
-        long exp = Instant.now().getEpochSecond() + 3600;
-        byte[] k2 = hmac(KEY.getBytes(StandardCharsets.UTF_8), "osmosis-sso-users-v2");
-        String raw = user + ":" + exp + ":" + HexFormat.of().formatHex(hmac(k2, user + ":" + exp));
-        return new Cookie("osmosis_sso", Base64.getUrlEncoder().encodeToString(raw.getBytes(StandardCharsets.UTF_8)));
+        return new Cookie("osmosis_sso", v2(KEY, user, Instant.now().getEpochSecond() + 3600));
+    }
+
+    /** The owner's recipe, as the stand-in sign-in service checks it. */
+    static String v1(String key, String user, long exp) {
+        return encode(user, exp, hmac(key.getBytes(StandardCharsets.UTF_8), user + ":" + exp));
+    }
+
+    /** Everyone else's recipe. */
+    static String v2(String key, String user, long exp) {
+        byte[] k2 = hmac(key.getBytes(StandardCharsets.UTF_8), "osmosis-sso-users-v2");
+        return encode(user, exp, hmac(k2, user + ":" + exp));
+    }
+
+    private static String encode(String user, long exp, byte[] sig) {
+        String raw = user + ":" + exp + ":" + HexFormat.of().formatHex(sig);
+        return Base64.getUrlEncoder().encodeToString(raw.getBytes(StandardCharsets.UTF_8));
     }
 
     private static byte[] hmac(byte[] key, String message) {

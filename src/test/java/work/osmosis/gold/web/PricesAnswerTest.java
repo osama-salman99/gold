@@ -21,7 +21,7 @@ import work.osmosis.gold.domain.PricePost;
 import work.osmosis.gold.domain.PricePostRepository;
 
 /** The prices answer is built once per change: it keeps its shape, and a new post still shows on the next ask. */
-@SpringBootTest(properties = {"SSO_SIGNING_KEY=" + TestCookies.KEY,
+@SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:${random.uuid};DB_CLOSE_DELAY=-1",
         "management.server.port=0",
         "gold.data-dir=build/test-data",

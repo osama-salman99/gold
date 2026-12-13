@@ -12,6 +12,9 @@ import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.junit.jupiter.api.AfterAll;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import work.osmosis.gold.source.Tracker;
@@ -21,16 +24,25 @@ import work.osmosis.gold.source.Tracker;
  * MockMvc never runs. Until this was checked the page could only say "That did not save (400)."
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-        "SSO_SIGNING_KEY=" + TestCookies.KEY,
         "spring.datasource.url=jdbc:h2:mem:${random.uuid};DB_CLOSE_DELAY=-1",
         "management.server.port=0",
         "gold.data-dir=build/test-data",
         // Nothing listens here, so the background check never reaches Facebook from a test.
-        "gold.facebook.page-url=http://127.0.0.1:9/",
-        // ...and osmosis-auth is never reachable: only the owner, who needs no lookup, gets in.
-        "osmosis.auth.lookup-url=http://127.0.0.1:9/api/me"
+        "gold.facebook.page-url=http://127.0.0.1:9/"
 })
 class RefusalMessageTest {
+
+    static final FakeAuthServer AUTH = FakeAuthServer.start(TestCookies.KEY);
+
+    @DynamicPropertySource
+    static void lookup(DynamicPropertyRegistry registry) {
+        registry.add("osmosis.auth.lookup-url", AUTH::url);
+    }
+
+    @AfterAll
+    static void stopAuth() {
+        AUTH.close();
+    }
 
     @LocalServerPort
     int port;
