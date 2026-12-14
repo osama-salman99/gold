@@ -456,6 +456,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     if (!box.clientWidth) { return; }   // hidden: drawn when its tab opens
     var pts = c.points();
     box.textContent = '';
+    c.drawn = [box.clientWidth, box.clientHeight];
     c.state = null;
     c.ranges.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.r === c.range)); });
     var sum = c.sum;
@@ -616,13 +617,10 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       morphCharts(function () { drawChart(c); });
     });
     // Redrawn whenever its box changes size: the window's width, or (on a tall wide screen) the height it is given.
-    var lastW = 0, lastH = 0;
+    // It goes by the size last drawn at (drawn, set by drawChart): the box can still change between that drawing and the
+    // first look here, which left the locket's chart a small picture in the middle of its box on a tablet.
     new ResizeObserver(function () {
-      var w = box.clientWidth, h = box.clientHeight;
-      if (w === lastW && h === lastH) { return; }
-      var first = !lastW && !lastH;
-      lastW = w; lastH = h;
-      if (!first && w) { drawChart(c); }
+      if (c.drawn && box.clientWidth && (box.clientWidth !== c.drawn[0] || box.clientHeight !== c.drawn[1])) { drawChart(c); }
     }).observe(box);
     return c;
   }
