@@ -708,3 +708,160 @@ html { --z: 1; }
     dialog { max-height: calc(88vh / var(--z)); }
     dialog img { max-height: calc(88vh / var(--z) - 70px); }
 }
+
+/* ── A tablet held sideways ── the price lies across the top with the switches over it and its moves beside it, the
+   chart takes the whole width and height under it, and the locket's column ends on the same line (or runs on past it, for
+   the form or many purchases; the chart keeps its size then). */
+@media (min-width: 1120px) and (max-width: 1399.98px) and (min-height: 600px) {
+    #page { --tall: calc(100svh - 112px - env(safe-area-inset-bottom)); padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+    .layout, .layout[hidden] {
+        height: var(--tall); column-gap: 24px;
+        grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "hero hero" "chart chart";
+    }
+    .hero { display: grid; grid-template-columns: auto 1fr; grid-template-areas: "pick meta" "price moves"; align-items: center; gap: 10px 40px; padding-bottom: 0; }
+    .hero > .label { position: absolute; }
+    .hero .pick { grid-area: pick; justify-content: flex-start; margin: 0; }
+    .hero .meta { grid-area: meta; justify-self: end; margin: 0; padding: 0; border: 0; }
+    .hero .status { margin-left: -8px; }
+    .hero .price { grid-area: price; margin: 0; }
+    .hero .price .whole { font-size: 104px; }
+    .hero .price .fils { font-size: 52px; }
+    .hero .moves { grid-area: moves; margin: 0; padding-top: 12px; }
+    .linksrow { grid-area: hero; align-self: end; justify-self: end; margin: 0 0 12px; }
+    .chartpanel { align-self: stretch; display: flex; flex-direction: column; margin: 14px 0 0; padding: 16px 20px 12px; }
+    .chartpanel .chart { flex: 1 1 240px; height: auto; min-height: 240px; }
+    .chart svg { position: absolute; inset: 0; }
+    .locketview > .panel { margin-bottom: 0; }
+    .mine:not([hidden]) { display: flex; flex-direction: column; min-height: calc(var(--tall) - 18px); box-sizing: border-box; padding-bottom: 4px; }
+    .mine > .minechart:not([hidden]) { flex: 1 0 auto; align-self: stretch; display: flex; flex-direction: column; margin-top: 12px; }
+    .minechart .chart { flex: 1 0 104px; height: auto; min-height: 0; max-height: none; }
+    .buys { margin-top: 10px; }
+    .buyrow { padding: 9px 0; }
+}
+
+/* In a browser's window there is less height: the purchases stand closer, so the last one still shows. */
+@media (min-width: 1120px) and (max-width: 1399.98px) and (min-height: 600px) and (max-height: 700px) {
+    .mine { padding-top: 12px; }
+    .pbar { margin: 10px 0 8px; }
+    .mine > .minechart:not([hidden]) { margin-top: 8px; }
+    .minechart .chart { flex-basis: 96px; margin-top: 4px; }
+    .legend { margin-top: 2px; }
+    .buys { margin-top: 6px; }
+    .buyrow { padding: 6px 0; }
+}
+
+/* ── A phone on its side ──
+   Held in two hands and used with the right thumb, which turns around the lower right corner. What is read stands on the
+   left, as tall as the screen: the name, then the chart, or what your gold is worth and its chart. The right column holds
+   the price over every switch, one under the other, the two tabs lowest, so each is within the thumb's reach. Nothing
+   scrolls but the list of purchases. The limits keep out an upright phone and a tablet with its keyboard open. Last in
+   the file, so it wins over the 720px rules. */
+@media (orientation: landscape) and (min-width: 560px) and (max-width: 1000px) and (max-height: 480px) {
+    :root { --side: 268px; --row: 52px; --foot: max(12px, env(safe-area-inset-bottom)); --edge: max(16px, env(safe-area-inset-right)); }
+    /* 44px on the left where there is no notch: the version tag's strip. Clipped, or the form on its way in from outside
+       the edge makes the page wider and the browser zooms out to show it. */
+    .wrap { max-width: none; padding: 0 var(--edge) 0 max(44px, env(safe-area-inset-left)); overflow: clip; }
+    /* The bar gives its height to the page: the name lies over the left column's first row, the tabs at the lower right. */
+    .bar { position: absolute; inset: 10px var(--edge) var(--foot) max(44px, env(safe-area-inset-left)); display: block; pointer-events: none; }
+    .bar, html.ios-app .bar { padding: 0; }
+    h1 { font-size: 23px; height: 44px; }
+    #tabs { position: absolute; right: 0; bottom: 0; width: var(--side); pointer-events: auto; }
+    #tabs button, #ranges button, #mranges button, .pick button { flex: 1; min-width: 0; padding: 0; }
+    #page { padding: 10px calc(50vw - 50%) var(--foot); overflow: hidden; -webkit-mask: none; mask: none; }
+
+    .layout:not([hidden]) {
+        position: relative; height: 100%; display: grid; gap: 0 20px;
+        grid-template-columns: minmax(0, 1fr) var(--side); grid-template-rows: 44px minmax(0, 1fr); grid-template-areas: "name hero" "chart hero";
+    }
+    .hero { grid-area: hero; container-type: normal; padding: 0 0 calc(4 * var(--row)); align-self: stretch; display: flex; flex-direction: column; justify-content: center; }
+    .price { margin: 0; flex-wrap: nowrap; }
+    .price .whole { font-size: 76px; }
+    .price .fils { font-size: 38px; }
+    .moves { margin-top: 8px; }
+    .move .delta { font-size: 20px; }
+    .meta { position: absolute; top: 0; left: 96px; right: calc(var(--side) + 20px); height: 44px; margin: 0; padding: 0; border: 0; justify-content: flex-end; flex-wrap: nowrap; gap: 14px; white-space: nowrap; }
+    .status { flex: none; margin: 0 -14px 0 -10px; }
+    .pick { position: absolute; right: 0; bottom: calc(2 * var(--row)); width: var(--side); margin: 0; gap: 8px; }
+    .pick #karats { flex: 3; }
+    .pick #sides { flex: 2; }
+    #ranges { position: absolute; right: 0; bottom: var(--row); width: var(--side); }
+    .layout > .linksrow { position: absolute; right: 0; bottom: calc(3 * var(--row)); width: var(--side); margin: 0; }
+    .links { margin-left: auto; order: 1; flex-wrap: nowrap; }
+    .glance { flex: 1; margin: 0; justify-content: center; padding: 0 8px; gap: 6px; font-size: 15px; }
+    .chartpanel { grid-area: chart; align-self: stretch; position: static; display: flex; flex-direction: column; margin: 8px 0 0; padding: 10px 14px 8px; }
+    .chartpanel .charthead { display: block; }
+    .chartpanel .chart { flex: 1; height: auto; min-height: 0; margin-top: 6px; }
+    .chart svg { position: absolute; inset: 0; }
+
+    /* Your gold: what it is worth and its chart on the left, the purchases on the right over the range and the +. */
+    .locketview:not([hidden]) { height: 100%; padding: 0; }
+    .mineghost { margin-top: 52px; max-width: 360px; }
+    .locked { position: absolute; right: var(--edge); bottom: calc(var(--foot) + var(--row)); width: var(--side); box-sizing: border-box; margin: 0; }
+    .locked .btn { min-height: 44px; }
+    .mine:not([hidden]) {
+        position: static; height: 100%; margin: 0; padding: 0; border: 0; background: none; display: grid; gap: 0 20px;
+        grid-template-columns: minmax(0, 1fr) var(--side); grid-template-rows: 44px auto auto minmax(0, 1fr); grid-template-areas: "name buys" "sum buys" "stats buys" "chart buys";
+    }
+    .mine > .minehead { grid-area: sum; display: block; }
+    .mine > #minestats { grid-area: stats; }
+    .mine > .buys { grid-area: buys; min-height: 0; margin: 0 -10px calc(2 * var(--row)); padding: 0 10px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+    .mine > .buys::-webkit-scrollbar { display: none; }
+    .buyrow:first-child { border-top-color: transparent; }
+    .buyrow { padding: 9px 0; }
+    .buyrow { grid-template-columns: minmax(0, 1fr) auto; }
+    .bheld, .bwhen { white-space: nowrap; }
+    .worth .total { font-size: 30px; }
+    .pbar { margin: 10px 0 8px; height: 8px; }
+    .mine > .minechart:not([hidden]) { grid-area: chart; align-self: stretch; margin: 8px 0 0; display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto minmax(0, 1fr); }
+    .minechart .charthead { display: block; }
+    .minechart .legend { grid-row: 1; grid-column: 2; align-self: center; margin: 0; }
+    .minechart .chart { grid-row: 2; grid-column: 1 / -1; height: auto; min-height: 0; margin-top: 4px; }
+    #mranges { position: absolute; right: calc(var(--edge) + 52px); bottom: calc(var(--foot) + var(--row)); width: calc(var(--side) - 52px); }
+    .mine .add, .minehead:has(.mineempty) .add { position: absolute; right: var(--edge); bottom: calc(var(--foot) + var(--row)); margin: 0; }
+
+    /* The form comes in from the right edge, as tall as the screen; Save ends up under the thumb. */
+    .mine > .addform {
+        position: absolute; z-index: 25; top: 0; right: 0; bottom: 0; width: calc(min(390px, 50%) + env(safe-area-inset-right)); box-sizing: border-box;
+        height: 100% !important; margin: 0 !important; padding: 16px var(--edge) var(--foot) 20px !important; overflow-y: auto;
+        border: 0; border-left: 1px solid var(--glass-edge); border-radius: 26px 0 0 26px; background: var(--night); box-shadow: -10px 0 40px var(--shadow);
+        animation: side-in 280ms cubic-bezier(.2, .8, .2, 1);
+    }
+    .mine > .addform:not([hidden]) { display: flex; flex-direction: column; }
+    /* The rest of the page is dimmed and out of reach while it is open. */
+    body:has(.addform:not([hidden])) #page::before { content: ""; position: absolute; z-index: 24; inset: 0; background: rgba(0, 0, 0, .5); }
+    .addform .formbtns { margin-top: auto; padding-top: 10px; flex-direction: row-reverse; }
+    .addform .formbtns .btn { min-height: 48px; padding-inline: 20px; }
+    .addform .formbtns .danger { margin: 0 auto 0 0; }
+
+    /* The official picture too, as tall as the screen, its close button beside it at the lower right. */
+    dialog { max-width: none; max-height: none; width: calc(min(390px, 50%) + env(safe-area-inset-right)); height: 100%; box-sizing: border-box; margin: 0 0 0 auto;
+        padding: 12px var(--edge) var(--foot) 16px; border: 0; border-left: 1px solid var(--glass-edge); border-radius: 26px 0 0 26px; }
+    dialog[open] { display: flex; gap: 16px; animation-name: side-in; }
+    dialog form { order: 1; flex: none; align-items: flex-end; margin: 0; }
+    dialog .close { min-height: 48px; padding-inline: 20px; font-size: 15px; }
+    dialog img { min-width: 0; max-height: 100%; margin: auto; }
+
+    .toast { left: auto; right: var(--edge); bottom: calc(var(--foot) + 2 * var(--row)); width: var(--side); box-sizing: border-box; margin: 0; }
+}
+@keyframes side-in { from { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .mine > .addform, dialog[open] { animation-name: photo-fade; } }
+@media (orientation: landscape) and (min-width: 560px) and (max-width: 720px) and (max-height: 480px) { .meta { gap: 8px; font-size: 14px; } }
+/* In a browser there is less height: the moves stand beside the price instead of under it. With the keyboard open the
+   form gives up its empty lines. */
+@media (orientation: landscape) and (min-width: 560px) and (max-width: 1000px) and (max-height: 360px) {
+    .hero { display: grid; grid-template-columns: auto 1fr; align-items: center; align-content: center; column-gap: 14px; }
+    .hero > .label { position: absolute; }
+    .price .whole { font-size: 60px; }
+    .price .fils { font-size: 30px; }
+    .price .unit { font-size: 14px; }
+    .moves { flex-direction: column; gap: 4px; margin: 0; }
+    .move .delta { font-size: 15px; }
+    .move .since { font-size: 12px; }
+}
+@media (orientation: landscape) and (min-width: 560px) and (max-width: 1000px) and (max-height: 260px) {
+    .mine > .addform { padding-top: 10px !important; padding-bottom: 10px !important; }
+    .addform .fields { gap: 8px; }
+    .pergram { margin-top: 4px; }
+    .pergram:empty { min-height: 0; margin: 0; }
+    .addform .formbtns { padding-top: 6px; }
+}
