@@ -14,7 +14,7 @@ if (location.hash === '#locket') {
 <meta name="description" content="Today's official Jordanian gold prices per gram, 21 karat first.">
 <meta name="color-scheme" content="light dark">
 <!-- The page's own background, before anything else arrives, so iOS never shows a blank light frame while it opens. -->
-<style>html{background:#12110E}@media (prefers-color-scheme: light){html{background:#F1F0EC}}</style>
+<style>html{background:#12110E}@media (prefers-color-scheme: light){html{background:#E4E1D6}}</style>
 <!-- Opening from the home screen: the parts settle into place like iOS after unlocking; light mode fades up from dark. -->
 <!-- The shared scripts come from the site's main domain: this page's address without its first part
      (app.example.org loads them from example.org). The page works without them. -->
@@ -53,7 +53,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
   look();
 })();
 </script>
-<meta name="theme-color" content="#F1F0EC" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#E4E1D6" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12110E" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -92,7 +92,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
         </div>
         <p class="label sr" id="herolabel">21 karat, what you pay per gram</p>
         <!-- Faint shapes where the price, its moves and the chart will appear, until the first answer; the first drawing replaces them. -->
-        <p class="price" id="price"><span class="ghost" aria-hidden="true"><i class="g" style="--w:230px;--h:84px;margin:13px 0 14px;border-radius:16px;opacity:.6"></i></span></p>
+        <p class="price" id="price"><span class="ghost" aria-hidden="true"><i class="g" style="--w:230px;--h:84px;margin:13px 0 14px;border-radius:12px;opacity:.6"></i></span></p>
         <div class="moves">
           <div class="move" id="movepost"><span class="delta"><span class="ghost" aria-hidden="true"><i class="g" style="--w:92px;--h:20px;margin:3px 0"></i></span></span><span class="since"><span class="ghost" aria-hidden="true"><i class="g" style="--w:56px;--h:12px;margin:4.5px 0"></i></span></span></div>
           <div class="move" id="moveday"><span class="delta"><span class="ghost" aria-hidden="true"><i class="g" style="--w:92px;--h:20px;margin:3px 0"></i></span></span><span class="since"><span class="ghost" aria-hidden="true"><i class="g" style="--w:44px;--h:12px;margin:4.5px 0"></i></span></span></div>
@@ -126,7 +126,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     <!-- The gold you own. Personal, so behind the login: signed out, only a card that signs you in. -->
     <div class="locketview" id="locketview" hidden>
       <!-- Until the server answers: the locket's top line, faint, so a slow answer is not a blank page. -->
-      <section class="panel mine mineghost" id="mineghost" aria-hidden="true">
+      <section class="panel mineghost" id="mineghost" aria-hidden="true">
         <span class="ghost"><i class="g" style="--w:150px;--h:30px;margin:3px 0 8px"></i><i class="g" style="--w:210px;--h:14px"></i></span>
       </section>
       <section class="panel locked" id="locked" hidden>
@@ -135,9 +135,10 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
         <button class="btn primary" id="lockedretry" type="button" hidden>Try again</button>
       </section>
 
-      <section class="panel mine" id="mine" aria-labelledby="minetitle" hidden>
+      <section class="mine" id="mine" aria-labelledby="minetitle" hidden>
         <h2 id="minetitle" class="sr">Your locket</h2>
         <!-- What it is all worth, with the + beside it, so adding a purchase never needs a scroll. -->
+        <div class="panel sumcard">
         <div class="minehead">
           <div id="minesum"></div>
           <button class="btn add" id="addbtn" type="button" aria-label="Add a purchase" title="Add a purchase"></button>
@@ -165,8 +166,9 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
           </div>
         </form>
         <div id="minestats"></div>
+        </div>
         <!-- What your gold would sell for at each post since you bought it, against what you had paid by then. -->
-        <div class="minechart" id="minechart" hidden>
+        <div class="panel minechart" id="minechart" hidden>
           <div class="charthead">
             <p class="chartsum" id="mchartsum"></p>
             <div class="ranges" id="mranges" role="group" aria-label="Time range">
@@ -176,7 +178,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
           <div class="chart" id="mchart" data-noswipe></div>
           <div class="legend" aria-hidden="true"><span class="key worthkey">Worth</span><span class="key paidkey">Paid</span></div>
         </div>
-        <ul class="buys" id="buys"></ul>
+        <ul class="panel buys" id="buys"></ul>
       </section>
     </div>
   </main>

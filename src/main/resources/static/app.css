@@ -1,14 +1,28 @@
-/* ── Atmosphere ─────────────────────────────────────────────────────────────
-   Manrope, a field of drifting light,
-   and glass floating on it. The light is Gold's own: sunflower gold with a warm brass and a pale
-   cream beside it. Night when the phone is dark, a cool stone morning when it is light, so
-   the gold reads as metal rather than as one more warm wash. */
+/* ── The look, in one place ──────────────────────────────────────────────────
+   Manrope, a field of drifting light, and three levels on it, each a visible step in both themes: the page, a card, and
+   what is raised above the cards (the lit side of a switch, buttons, bubbles). Inside a card a well goes one step back
+   down. The light is Gold's own: sunflower gold with a warm brass and a pale cream beside it. Night when the phone is
+   dark, a stone morning when it is light, so the gold reads as metal rather than as one more warm wash. */
 :root {
     color-scheme: light dark;
+    /* surfaces */
     --night: #12110E;
+    --card: #2E2A21;
+    --frame: #504938;
+    --well: #1B1914;
+    --track: #2E2A21;           /* a switch that stands on the page itself */
+    --raised: #443E31;
+    --raised-edge: #625944;
+    --shadow-card: inset 0 1px 0 rgba(255, 255, 255, .05), 0 1px 2px rgba(0, 0, 0, .4);
+    --shadow-raised: inset 0 1px 0 rgba(255, 255, 255, .14), 0 2px 6px rgba(0, 0, 0, .35), 0 14px 34px -4px rgba(0, 0, 0, .65);
+    --shadow-lit: inset 0 1px 0 rgba(255, 255, 255, .10), 0 1px 3px rgba(0, 0, 0, .45);
+    --rule: rgba(255, 255, 255, .11);   /* the line between two rows of one card */
+    --lift: 255, 255, 255;      /* faint lines and pressed fills: white light on the night, ink on the morning */
+    --field-opacity: .3;
+    /* ink */
     --text: #F2EDE2;
-    --soft: #A59E8D;
-    --faint: #958E7E;
+    --soft: #B9B29F;
+    --faint: #A8A18F;
     --gold: var(--brand);       /* Gold's colour (brand.css), the line on the chart and the lit button */
     --gold-ink: var(--brand-ink);
     --line: var(--brand);       /* the chart's line: the colour itself on the night, a deeper gold on the morning */
@@ -16,32 +30,51 @@
     --brass: #FFFCED;
     --ember: #FF5A3C;           /* the launcher's down colour: something needs you */
     --up: #4CC38A;
-    --down: #F07A6A;
+    --down: #F58A7B;
     /* The 21 karat price, struck: pale at the top edge, deep at the foot, like a cast bar. */
     --metal: linear-gradient(176deg, #FFFFFA 6%, #FFFFF6 30%, #FCD83F 54%, #E3B529 76%, #B17E12 98%);
-    --glass: rgba(255, 255, 255, .045);
-    --glass-edge: rgba(255, 255, 255, .10);
-    --lift: 255, 255, 255;
-    --menu: rgba(30, 28, 23, .94);
-    --shadow: rgba(0, 0, 0, .45);
-    --field-opacity: .42;
+    /* corners: marks inside a control, controls, cards; a capsule only for a bar */
+    --r-s: 8px;
+    --r-m: 12px;
+    --r-l: 20px;
+    /* type: units and axes, details and switches, body, moves, the name; above them only a view's one big figure.
+       Weights: 500, 700, and 800 for the name and the big figures. */
+    --t-xs: 12px;
+    --t-s: 14px;
+    --t-m: 16px;
+    --t-l: 20px;
+    --t-xl: 28px;
+    --t-hero: 40px;             /* the locket's own big figure */
+    /* motion: a press, a small change of state, a panel or a screen; one curve for what arrives, one for what leaves;
+       only the tabs' highlight springs */
+    --press: 100ms;
+    --quick: 180ms;
+    --move: 280ms;
+    --ease: cubic-bezier(.2, .8, .2, 1);
+    --leave: cubic-bezier(.4, 0, 1, 1);
 }
 @media (prefers-color-scheme: light) {
     :root {
-        --night: #F1F0EC;
-        --text: #1C1A16;
-        --soft: #625C51;
-        --faint: #6D685D;
-        --line: #9F7415;
-        --up: #1D7A4A;
-        --down: #B4392B;
-        --metal: linear-gradient(176deg, #C69B0C 4%, #A67D17 38%, #805817 70%, #61420F 98%);
-        --glass: rgba(255, 255, 255, .62);
-        --glass-edge: rgba(59, 51, 27, .10);
+        --night: #E4E1D6;
+        --card: #FFFFFF;
+        --frame: #BDB59D;
+        --well: #ECE9DF;
+        --track: #D3CFBF;
+        --raised: #FFFFFF;
+        --raised-edge: #B9B199;
+        --shadow-card: 0 1px 2px rgba(74, 60, 20, .10), 0 6px 16px -8px rgba(74, 60, 20, .24);
+        --shadow-raised: 0 2px 6px rgba(74, 60, 20, .16), 0 14px 34px -8px rgba(74, 60, 20, .42);
+        --shadow-lit: 0 1px 3px rgba(74, 60, 20, .28);
+        --rule: #DAD5C6;
         --lift: 49, 42, 26;
-        --menu: rgba(255, 255, 255, .96);
-        --shadow: rgba(59, 51, 27, .18);
-        --field-opacity: .30;
+        --field-opacity: .2;
+        --text: #1C1A16;
+        --soft: #544E42;
+        --faint: #5F594D;
+        --line: #9F7415;
+        --up: #19693F;
+        --down: #A93023;
+        --metal: linear-gradient(176deg, #9F7508 4%, #8F6A0E 38%, #74500F 70%, #573A0C 98%);
     }
 }
 
@@ -146,7 +179,7 @@ h1 {
     display: flex;
     align-items: center;
     gap: .32em;
-    font-size: 28px;
+    font-size: var(--t-xl);
     font-weight: 800;
     letter-spacing: -.035em;
     line-height: 1.1;
@@ -157,15 +190,17 @@ h1 {
 h1 .logo { height: calc(.85em * 64 / 56); aspect-ratio: 1; margin-inline: calc(.85em * -4 / 56); flex: none;
   background: url(/favicon.svg?v=@OSMOSIS_VERSION@) center / contain no-repeat; }
 
-/* ── buttons ── glass, except the one you are most likely to want. */
+/* ── buttons ── raised, except the one you are most likely to want, which is gold. */
 .btn {
     font: inherit;
-    font-size: 15px;
-    font-weight: 500;
+    font-size: var(--t-m);
+    font-weight: 700;
+    line-height: 24px;
+    min-height: var(--control);
     padding: 9px 16px;
-    border-radius: 12px;
-    border: 1px solid rgba(var(--lift), .13);
-    background: rgba(var(--lift), .06);
+    border-radius: var(--r-m);
+    border: 1px solid var(--raised-edge);
+    background: var(--raised);
     color: var(--text);
     cursor: pointer;
     text-decoration: none;
@@ -173,20 +208,20 @@ h1 .logo { height: calc(.85em * 64 / 56); aspect-ratio: 1; margin-inline: calc(.
     align-items: center;
     gap: 7px;
     touch-action: manipulation;
-    transition: background 200ms ease, border-color 200ms ease, transform 200ms cubic-bezier(.2, .8, .3, 1);
+    transition: background var(--quick) var(--ease), border-color var(--quick) var(--ease), transform var(--quick) var(--ease);
 }
-.btn:active { transform: scale(.975); background: rgba(var(--lift), .12); transition-duration: 90ms; }
-.btn.small { padding: 6px 12px; font-size: 14px; border-radius: 10px; }
+.btn:active { transform: scale(.97); background: var(--pressed); transition-duration: var(--press); }
+.btn.small { min-height: 36px; padding: 5px 12px; font-size: var(--t-s); }
 /* Line icons beside a few words; they take the words' colour. */
 .ic { display: inline-flex; flex: none; width: 1em; height: 1em; margin-right: .32em; position: relative; top: .12em; }
 .ic svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .btn:focus-visible, .ranges button:focus-visible, .links a:focus-visible, .links button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
 /* ── the price ── the one loud thing on the page. */
-.hero { padding: 10px 0 22px; }
-.label { margin: 0; color: var(--soft); font-size: 15px; font-weight: 500; }
+.hero { padding: 10px 0 24px; }
+.label { margin: 0; }
 /* Which karat and which side the page follows: chosen here, remembered on the device. */
-.pick { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.pick { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .price {
     margin: 2px 0 0;
     display: flex;
@@ -206,22 +241,23 @@ h1 .logo { height: calc(.85em * 64 / 56); aspect-ratio: 1; margin-inline: calc(.
     /* the gradient spans the full height of the big digits, so the small fils share the same light */
     padding-bottom: .04em;
 }
-.price .whole { font-size: clamp(84px, 27vw, 128px); }
-.price .fils { font-size: clamp(42px, 13.5vw, 64px); letter-spacing: -.03em; }
-.price .unit { margin-left: .35em; font-size: 20px; font-weight: 700; letter-spacing: 0; color: var(--gold-ink); }
-.price.fresh .whole, .price.fresh .fils { animation: strike 1.6s ease-out; }
-@keyframes strike { from { filter: brightness(1.6); } to { filter: none; } }
+/* Whole pixels, and the fils exactly half the dinars. */
+.price { --whole: 108px; --whole: round(clamp(84px, 27vw, 128px), 2px); }
+.price .whole { font-size: var(--whole); }
+.price .fils { font-size: calc(var(--whole) / 2); letter-spacing: -.03em; }
+.price .unit { margin-left: 8px; font-size: var(--t-l); font-weight: 700; letter-spacing: 0; color: var(--gold-ink); }
 
-.moves { display: flex; gap: 30px; margin-top: 16px; }
+.moves { display: flex; gap: 32px; margin-top: 16px; }
 .move { display: flex; flex-direction: column; }
 .move[hidden] { display: none; }
-.move .delta { font-size: 22px; font-weight: 700; letter-spacing: -.01em; line-height: 1.2; }
-.move .since { font-size: 14px; color: var(--soft); }
+.move .delta { font-size: var(--t-l); font-weight: 700; letter-spacing: -.01em; line-height: 1.2; }
+.move .since { font-size: var(--t-s); color: var(--soft); }
 .up { color: var(--up); }
 .down { color: var(--down); }
 .flat { color: var(--soft); }
-/* 70% of the number beside it, but never under 11px, so the arrow on a small figure still reads. */
-.arrow { font-size: max(11px, .7em); margin-right: .28em; position: relative; top: -.1em; }
+/* Smaller than the number beside it. */
+.move .arrow { font-size: var(--t-s); }
+.arrow { font-size: var(--t-xs); margin-right: .28em; position: relative; top: -.1em; }
 
 .meta {
     position: relative;
@@ -229,16 +265,13 @@ h1 .logo { height: calc(.85em * 64 / 56); aspect-ratio: 1; margin-inline: calc(.
     flex-wrap: wrap;
     align-items: center;
     gap: 4px 18px;
-    margin: 18px 0 0;
-    padding-top: 14px;
-    border-top: 1px solid rgba(var(--lift), .10);
-    font-size: 15px;
+    margin: 20px 0 0;
+    font-size: var(--t-s);
     color: var(--soft);
 }
-.meta b { color: var(--text); font-weight: 700; }
+.meta b { margin-left: 2px; color: var(--text); font-size: var(--t-m); font-weight: 700; }
 .meta .buy { color: var(--soft); }
 .meta .posted .ago { margin-left: .5em; color: var(--faint); }
-.tip .tipwhen { opacity: .8; }
 /* Is the price current: a calm dot, or a warning. Its words show on hover and on a tap. */
 .status {
     display: inline-grid;
@@ -251,13 +284,13 @@ h1 .logo { height: calc(.85em * 64 / 56); aspect-ratio: 1; margin-inline: calc(.
     border-radius: 50%;
     background: none;
     color: var(--ember);
-    font-size: 19px;
+    font-size: var(--t-l);
     cursor: pointer;
     touch-action: manipulation;
 }
 .status .ic { margin: 0; top: 0; }
 .status .live { width: 9px; height: 9px; border-radius: 50%; background: var(--up); box-shadow: 0 0 0 4px color-mix(in srgb, var(--up) 18%, transparent);
-  transition: background-color .3s ease-out, box-shadow .3s ease-out; }
+  transition: background-color var(--quick) var(--ease), box-shadow var(--quick) var(--ease); }
 /* The kept price, until the server answers: grey, not the green that says Facebook was checked. */
 .status .live.wait { background: var(--faint); box-shadow: 0 0 0 4px color-mix(in srgb, var(--faint) 18%, transparent); }
 .status:focus-visible { outline: 2px solid var(--gold); outline-offset: 0; }
@@ -269,234 +302,244 @@ h1 .logo { height: calc(.85em * 64 / 56); aspect-ratio: 1; margin-inline: calc(.
     right: 0;
     max-width: 100%;
     padding: 8px 12px;
-    border-radius: 12px;
-    background: var(--menu);
-    border: 1px solid rgba(var(--lift), .12);
-    box-shadow: 0 8px 24px var(--shadow);
+    border-radius: var(--r-m);
+    background: var(--raised);
+    border: 1px solid var(--raised-edge);
+    box-shadow: var(--shadow-raised);
     color: var(--text);
-    font-size: 14px;
+    font-size: var(--t-s);
+    transform-origin: top right;
+    animation: bubble-in var(--quick) var(--ease);
 }
+@keyframes bubble-in { from { opacity: 0; transform: scale(.94); } }
 .bubble[hidden] { display: none; }
 
-/* ── panels ── glass sheets for your gold and the chart. No blur behind them: the field under them is already
-   blurred, and a blurred layer under content costs the phone a redraw on every frame of the drifting light. */
+/* ── cards ── solid, a clear step off the page. No glass: the drifting light behind a see-through card made the step
+   weakest exactly where the glow is, and blur under content costs the phone a redraw on every frame. */
 .panel {
     position: relative;
-    border-radius: 20px;
-    background: var(--glass);
-    border: 1px solid var(--glass-edge);
+    border-radius: var(--r-l);
+    background: var(--card);
+    border: 1px solid var(--frame);
+    box-shadow: var(--shadow-card);
     padding: 16px 16px 12px;
     margin-bottom: 12px;
 }
-h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
+h2 { margin: 0; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .charthead { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "sum ranges"; align-items: center; gap: 2px 12px; }
 .charthead .ranges { grid-area: ranges; }
-.chartsum { grid-area: sum; margin: 0; font-size: 15px; color: var(--soft); }
-.chartsum b { font-weight: 800; }
+.chartsum { grid-area: sum; margin: 0; font-size: var(--t-s); color: var(--soft); }
+.chartsum b { font-size: var(--t-m); font-weight: 700; white-space: nowrap; }
 /* Every control is one height (--control), so the switches and the link buttons line up and look alike. */
-/* 44pt: Apple's smallest comfortable target. Buttons inside a switch are 6pt shorter (its padding), and reach
+/* 44pt: Apple's smallest comfortable target. Buttons inside a switch are 8pt shorter (its padding), and reach
    the full 44 through a hit layer that covers that padding. */
-:root { --control: 44px; }
-.ranges { display: flex; flex: none; height: var(--control); box-sizing: border-box; padding: 3px; gap: 2px; border-radius: 12px; background: rgba(var(--lift), .07); }
+:root { --control: 44px; --pressed: color-mix(in srgb, var(--raised) 88%, rgb(var(--lift))); }
+.ranges { display: flex; flex: none; height: var(--control); box-sizing: border-box; padding: 4px; gap: 2px; border-radius: var(--r-m); background: var(--track); }
+/* In a card a switch is a well, a step down; on the page it is a step off the page. Its lit side is raised in both. */
+.panel .ranges { background: var(--well); }
 .ranges button {
     font: inherit;
-    font-size: 14px;
+    font-size: var(--t-s);
     font-weight: 700;
     position: relative;
     min-width: 44px;
     padding: 0 10px;
     border: 0;
-    border-radius: 9px;
+    border-radius: var(--r-s);
     background: none;
     color: var(--soft);
     cursor: pointer;
     touch-action: manipulation;
+    transition: background-color var(--quick) var(--ease), color var(--quick) var(--ease);
 }
-.ranges button::before { content: ""; position: absolute; inset: -3px 0; }
-.ranges button[aria-pressed="true"] { background: var(--menu); color: var(--text); box-shadow: 0 1px 3px var(--shadow); }
+.ranges button::before { content: ""; position: absolute; inset: -4px 0; }
+.ranges button[aria-pressed="true"] { background: var(--raised); color: var(--text); box-shadow: var(--shadow-lit); }
 /* Pressed look the moment a finger lands (a tab or range used to show nothing until it was selected). */
-.ranges button:active:not([aria-pressed="true"]) { color: var(--text); background: rgba(var(--lift), .10); transition-duration: 60ms; }
+.ranges button:active:not([aria-pressed="true"]) { color: var(--text); background: rgba(var(--lift), .10); transition-duration: var(--press); }
 
 .chart { position: relative; margin-top: 10px; height: 190px; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .chart svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.chart .grid { stroke: rgba(var(--lift), .09); stroke-width: 1; shape-rendering: crispEdges; }
-.chart .sep { stroke: rgba(var(--lift), .22); stroke-width: 1; shape-rendering: crispEdges; }
-.chart .tick { fill: var(--faint); font-size: 11px; font-weight: 500; }
+.chart .grid { stroke: rgba(var(--lift), .10); stroke-width: 1; shape-rendering: crispEdges; }
+.chart .sep { stroke: rgba(var(--lift), .16); stroke-width: 1; shape-rendering: crispEdges; }
+.chart .tick { fill: var(--faint); font-size: var(--t-xs); font-weight: 500; }
 .chart .line { fill: none; stroke: var(--line); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-.chart .endlabel { fill: var(--text); font-size: 12px; font-weight: 700; }
 .chart .mark { fill: var(--soft); }
-.chart .dot { fill: var(--line); stroke: var(--night); stroke-width: 2; }
+.chart .dot { fill: var(--line); stroke: var(--card); stroke-width: 2; }
 .chart .cross { stroke: rgba(var(--lift), .35); stroke-width: 1; shape-rendering: crispEdges; }
-.chart.busy svg { opacity: .5; }
 .tip {
     position: absolute;
     top: -6px;
     pointer-events: none;
     padding: 6px 10px;
-    border-radius: 10px;
-    background: var(--menu);
-    border: 1px solid rgba(var(--lift), .12);
-    box-shadow: 0 8px 24px var(--shadow);
+    border-radius: var(--r-m);
+    background: var(--raised);
+    border: 1px solid var(--raised-edge);
+    box-shadow: var(--shadow-raised);
     white-space: nowrap;
-    font-size: 12px;
+    font-size: var(--t-xs);
     color: var(--soft);
     line-height: 1.35;
 }
-.tip b { display: block; font-size: 15px; color: var(--text); font-weight: 800; }
+.tip b { display: block; font-size: var(--t-m); color: var(--text); font-weight: 700; }
 .tip[hidden] { display: none; }
 .chart .line.paid { stroke: var(--soft); stroke-width: 1.5; stroke-dasharray: 4 4; }
 .tip .tipgain { font-weight: 700; }
 .tip .tipsince span { font-weight: 700; }
-/* The locket's chart: under the total, above the list. */
-.minechart { margin-top: 16px; }
 .minechart .chart { height: 170px; }
-.legend { display: flex; gap: 14px; margin-top: 6px; font-size: 12px; color: var(--soft); }
+.legend { display: flex; gap: 14px; margin-top: 6px; font-size: var(--t-xs); color: var(--soft); }
 .legend .key { display: inline-flex; align-items: center; gap: 6px; }
 .legend .key::before { content: ""; width: 14px; height: 0; border-top: 2px solid var(--line); }
 .legend .paidkey::before { border-top: 1.5px dashed var(--soft); }
-.empty { display: grid; place-items: center; height: 100%; color: var(--soft); font-size: 14px; text-align: center; }
+.empty { display: grid; place-items: center; height: 100%; color: var(--soft); font-size: var(--t-s); text-align: center; }
 
-/* ── Locket ── the gold you own, only when signed in: what it would sell for now, against what you paid. */
-.mine { padding: 16px 16px 14px; }
-.worth { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
-.worth .total { margin: 0; font-size: 34px; font-weight: 800; letter-spacing: -.035em; line-height: 1.1; }
-.worth .total .unit, .bpaid .unit { margin-left: .3em; font-size: 15px; font-weight: 700; letter-spacing: 0; color: var(--gold-ink); }
-.gain { display: inline-flex; align-items: baseline; gap: 0; padding: 4px 10px; border-radius: 999px; font-size: 15px; font-weight: 700;
-  background: color-mix(in srgb, currentColor 13%, transparent); white-space: nowrap; }
+/* ── Locket ── the gold you own, only when signed in: three cards, what it would sell for now against what you paid, how
+   that moved, and the purchases themselves. */
+.mine .panel, .mineghost { padding: 16px; }
+.worth { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+.worth .total { margin: 0; font-size: var(--t-hero); font-weight: 800; letter-spacing: -.035em; line-height: 1.1; }
+.worth .total .unit, .bpaid .unit { margin-left: 6px; font-size: var(--t-m); font-weight: 700; letter-spacing: 0; color: var(--gold-ink); }
+/* A gain or a loss: an arrow and a coloured figure, the same way the price's own moves are shown. */
+.gain { display: inline-flex; align-items: baseline; font-size: var(--t-s); font-weight: 700; white-space: nowrap; }
+.worth .gain { font-size: var(--t-m); }
 .gain .pct { margin-left: .5em; font-weight: 500; }
+/* The narrowest phones, or larger text: five digits still stand clear of the +, and the ranges fit beside their figure. */
+@media (max-width: 379.98px) { :root { --t-hero: 28px; } }
+@media (max-width: 339.98px) { .charthead .ranges button { min-width: 38px; padding: 0 6px; } }
 /* Paid against worth: gold up to the smaller, then the gain (green) or the loss (red, striped). */
-.pbar { display: flex; height: 10px; margin: 14px 0 12px; border-radius: 5px; overflow: hidden; background: rgba(var(--lift), .08); }
-.pbar .pbase { background: var(--metal); }
-.pbar .pdiff.gain { padding: 0; border-radius: 0; background: var(--up); }
-.pbar .pdiff.loss { padding: 0; border-radius: 0;
-  background: repeating-linear-gradient(135deg, var(--down) 0 4px, color-mix(in srgb, var(--down) 45%, transparent) 4px 8px); }
+.pbar { display: flex; height: 10px; margin: 16px 0 12px; border-radius: 999px; overflow: hidden; background: var(--well); }
+.pbar .pbase { background: var(--line); }
+.pbar .pdiff { border-left: 2px solid var(--card); }
+.pbar .pdiff.gain { background: var(--up); }
+.pbar .pdiff.loss { background: repeating-linear-gradient(135deg, var(--down) 0 4px, color-mix(in srgb, var(--down) 45%, transparent) 4px 8px); }
 /* The locket's figures (grams, karat, paid, paid per gram): plain figures, so a muted icon and the value, no pill. */
-.chips { display: flex; flex-wrap: wrap; gap: 6px 12px; }
-.chip { display: inline-flex; align-items: center; font-size: 14px; font-weight: 600; color: var(--text); white-space: nowrap;
+.chips { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.chip { display: inline-flex; align-items: center; font-size: var(--t-s); font-weight: 700; color: var(--text); white-space: nowrap;
   font-variant-numeric: tabular-nums; }
 .chip .ic { top: 0; color: var(--soft); }
 .mineempty .ic { top: 0; color: var(--gold-ink); }
-.mineempty { margin: 0; color: var(--soft); font-size: 15px; }
+.mineempty { margin: 0; color: var(--soft); font-size: var(--t-m); }
 
-.buys { list-style: none; margin: 14px 0 0; padding: 0; }
+/* One card, its purchases parted by lines. */
+.mine .buys { list-style: none; margin-top: 0; padding-block: 4px; }
 .buys:empty { display: none; }
 .buyrow { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "what paid" "when move" "held rate";
-  align-items: center; gap: 2px 12px; padding: 11px 0; border-top: 1px solid rgba(var(--lift), .09); }
+  align-items: center; gap: 2px 12px; padding: 12px 0; border-top: 1px solid var(--rule); }
+.buyrow:first-child { border-top-color: transparent; }
 /* The row is one button that opens it in the form above; its figures stay plain text drawn over it. */
 .buyrow { position: relative; }
-.bedit { position: absolute; inset: 1px -10px 0; z-index: 0; padding: 0; border: 0; border-radius: 12px; background: none;
-  cursor: pointer; touch-action: manipulation; transition: background 150ms ease; }
-.bedit:active { background: rgba(var(--lift), .07); transition-duration: 60ms; }
+.bedit { position: absolute; inset: 2px -10px 2px; z-index: 0; padding: 0; border: 0; border-radius: var(--r-m); background: none;
+  cursor: pointer; touch-action: manipulation; transition: background var(--quick) var(--ease); }
+.bedit:active { background: rgba(var(--lift), .09); transition-duration: var(--press); }
 .bedit:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
-.buyrow.editing .bedit { background: color-mix(in srgb, var(--gold) 12%, transparent); }
+.buyrow.editing .bedit { background: color-mix(in srgb, var(--gold) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line) 60%, transparent); }
 .buyrow > :not(.bedit) { position: relative; pointer-events: none; }
 .buyrow.leaving, .buyrow.arriving { overflow: hidden; }
 .buyrow.leaving { pointer-events: none; }
 .bwhat { grid-area: what; display: flex; align-items: center; gap: 8px; }
-.bwhat b { font-size: 17px; font-weight: 800; }
-.kchip { padding: 1px 7px; border-radius: 6px; font-size: 12px; font-weight: 700; color: var(--gold-ink);
-  background: color-mix(in srgb, var(--gold) 16%, transparent); }
-.bwhen { grid-area: when; font-size: 14px; color: var(--soft); }
-.bpaid { grid-area: paid; text-align: right; font-size: 17px; font-weight: 700; }
-.bpaid .unit { font-size: 12px; color: var(--soft); }
+.bwhat { align-items: baseline; }
+.bwhat b { font-size: var(--t-m); font-weight: 700; }
+.kchip { font-size: var(--t-s); font-weight: 700; color: var(--gold-ink); }
+.bwhen { grid-area: when; font-size: var(--t-s); color: var(--soft); }
+.bpaid { grid-area: paid; text-align: right; font-size: var(--t-m); font-weight: 700; }
+.bpaid .unit { margin-left: 4px; font-size: var(--t-xs); color: var(--soft); }
 .bmove { grid-area: move; text-align: right; }
-.bheld { grid-area: held; font-size: 14px; color: var(--soft); }
+.bheld { grid-area: held; font-size: var(--t-s); color: var(--soft); }
 .brate { grid-area: rate; text-align: right; }
-.bmove .gain, .brate .gain { font-size: 13px; padding: 2px 8px; }
+.brate .gain { font-weight: 500; }
 .brate:empty, .bheld:empty { display: none; }
 
 /* The total on the left, the + on the right of the same line: adding a purchase is in view the moment the tab opens. */
 .minehead { display: flex; align-items: flex-start; gap: 12px; }
 .minehead #minesum { flex: 1; min-width: 0; }
-.mine .add { flex: none; justify-content: center; width: var(--control); height: var(--control); padding: 0; font-size: 20px;
-  margin-top: calc(34px * 1.1 / 2 - var(--control) / 2); }   /* centred on the total's line */
+.mine .add { flex: none; justify-content: center; width: var(--control); height: var(--control); padding: 0; font-size: var(--t-l);
+  transition: background var(--quick) var(--ease), transform var(--quick) var(--ease), opacity var(--quick) var(--ease), visibility 0s; }
+/* While the form is open its + is not wanted: it fades away in its place, so the total beside it never moves. */
+.mine .add.away { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity var(--quick) var(--leave), visibility 0s var(--quick); }
 .minehead:has(.mineempty) { align-items: center; }
-.minehead:has(.mineempty) .add { margin-top: 0; }
 .mine .add .ic { margin: 0; }
 .mine .add .ic, .btn .ic { top: 0; }
 /* Under the total, so it sits above the keyboard; it grows open and shut (app.js reveal). */
-.addform { margin-top: 14px; padding: 14px 0; border-block: 1px solid rgba(var(--lift), .09); }
+.addform { margin-top: 16px; padding-bottom: 4px; }
 .addform[data-going] { overflow: hidden; }
 .addform[hidden], .mine .add[hidden] { display: none; }
 .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 /* Each field is labelled by an icon: inside the box for the inputs, beside the pills for the karat. */
 .ffield { position: relative; min-width: 0; }
-.fic { color: var(--soft); font-size: 18px; line-height: 0; }
+.fic { color: var(--soft); font-size: var(--t-m); line-height: 0; }
 .fic .ic { margin: 0; top: 0; }
-.ffield .fic { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+.ffield .fic { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; }
 /* The karat looks like the other three fields: the same box, the gem inside, the three choices filling the rest. */
 .fkarat { position: relative; display: flex; align-items: center; min-width: 0; height: var(--control); padding: 3px 3px 3px 31px;
-  border-radius: 12px; border: 1px solid rgba(var(--lift), .14); background: rgba(var(--lift), .06); }
-.fkarat .fic { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); }
+  border-radius: var(--r-m); border: 1px solid var(--frame); background: var(--well); }
+.fkarat .fic { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); }
 .fkarat .ranges { flex: 1; min-width: 0; height: 100%; padding: 0; background: none; border: 0; box-shadow: none; }
 .fkarat .ranges { gap: 0; }
-.fkarat .ranges button { flex: 1; min-width: 0; padding: 0; height: 100%; border-radius: 9px; font-size: 15px; }
+.fkarat .ranges button { flex: 1; min-width: 0; padding: 0; height: 100%; border-radius: var(--r-s); }
 /* Each choice reaches the field's full 44pt height and touches its neighbours, so a thumb never falls between them. */
 .fkarat .ranges button::before { inset: -4px -1px; }
 /* The date's own picker button would squeeze the date in a half-width box: spread it, unseen, over the whole field. */
 .ffield input[type="date"]::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: auto; height: auto; opacity: 0; cursor: pointer; }
 /* 16px or more, or iOS zooms the page into the field. */
-.fields input { font: inherit; font-size: 17px; font-weight: 600; color: var(--text); height: var(--control); width: 100%; min-width: 0;
-  padding: 0 12px; border-radius: 12px; border: 1px solid rgba(var(--lift), .14); background: rgba(var(--lift), .06); }
+.fields input { font: inherit; font-size: var(--t-m); font-weight: 700; color: var(--text); height: var(--control); width: 100%; min-width: 0;
+  padding: 0 12px; border-radius: var(--r-m); border: 1px solid var(--frame); background: var(--well); }
+.fields input::placeholder { color: var(--faint); font-weight: 500; opacity: 1; }
 .fields input[type="date"] { -webkit-appearance: none; appearance: none; }
-.ffield input { padding-left: 38px; }
+.ffield input { padding-left: 36px; }
 .fields input:focus { outline: 2px solid var(--gold); outline-offset: 0; border-color: transparent; }
-.pergram { min-height: 1.5em; margin: 10px 0 0; font-size: 14px; color: var(--soft); }
+.pergram { min-height: 1.5em; margin: 12px 0 0; font-size: var(--t-s); color: var(--soft); }
 .pergram .ic { top: .12em; color: var(--gold-ink); }
 .pergram .ago { margin-left: .6em; color: var(--faint); }
-.problem { margin: 6px 0 0; font-size: 14px; font-weight: 600; color: var(--down); }
+.problem { margin: 6px 0 0; font-size: var(--t-s); font-weight: 700; color: var(--down); animation: photo-fade var(--quick) var(--ease); }
 .problem[hidden] { display: none; }
 /* The way back in after a sign-out: a link that is easy to hit, in the page's gold. */
 .problem .signin { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; color: var(--gold-ink); }
 .formbtns { display: flex; gap: 8px; margin-top: 12px; }
-.btn.primary { background: var(--gold); border-color: transparent; color: #1B1404; font-weight: 700; }
+.btn.primary { background: var(--gold); border-color: transparent; color: #1B1404; }
 .btn.primary:active { background: var(--gold); filter: brightness(.92); }
 .btn:disabled { opacity: .55; }
-/* Delete, only while putting a purchase right: red words, kept apart from Save at the far end. */
-.formbtns .danger { margin-left: auto; color: var(--down); }
+/* Delete, only while putting a purchase right: red words in a plain outline, kept apart from Save at the far end. */
+.formbtns .danger { margin-left: auto; color: var(--down); background: none; }
 .formbtns .danger[hidden] { display: none; }
 
 /* After a delete: what went and Undo, low on the screen above the version tag, for five seconds. */
 .toast { position: absolute; z-index: 30; left: calc(16px + env(safe-area-inset-left)); right: calc(16px + env(safe-area-inset-right));
   bottom: calc(76px + env(safe-area-inset-bottom)); max-width: 440px; margin: 0 auto; display: flex; align-items: center; gap: 12px;
-  padding: 6px 6px 6px 16px; border-radius: 14px; background: var(--menu); border: 1px solid rgba(var(--lift), .12);
-  box-shadow: 0 14px 40px var(--shadow); animation: toast-in 220ms cubic-bezier(.2, .8, .2, 1); }
+  padding: 8px 8px 8px 16px; border-radius: var(--r-l); background: var(--raised); border: 1px solid var(--raised-edge);
+  box-shadow: var(--shadow-raised); animation: toast-in var(--move) var(--ease); }
 .toast[hidden] { display: none; }
-.toast .what { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
-.toast .undo { flex: none; min-height: 44px; font-weight: 800; }
-.toast.closing { animation: toast-out 160ms ease-in forwards; }
+.toast .what { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-m); }
+.toast .undo { flex: none; color: var(--gold-ink); background: none; border-color: transparent; }
+.toast.closing { animation: toast-out var(--quick) var(--leave) forwards; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(12px); } }
 @keyframes toast-out { to { opacity: 0; transform: translateY(8px); } }
 @media (prefers-reduced-motion: reduce) { .toast { animation: none; } .toast.closing { animation: toast-out 1ms forwards; } }
 
 /* The two tabs, as icons. */
-.tabs button { display: inline-grid; place-items: center; min-width: 48px; font-size: 20px; }
+.tabs button { display: inline-grid; place-items: center; min-width: 48px; font-size: var(--t-l); }
 .tabs .ic { margin: 0; top: 0; }
 
-/* Switching tabs: one pill slides from tab to tab with a little spring and stretch, each icon
+/* Switching tabs: one pill springs from tab to tab as in the other apps, each icon
    fades between its plain and selected colour, and the page fades across, the new one rising a touch into
    place. The pill is its own element behind the icons (app.js), so the icons never move or squash. Only
    these take part (the root has no name), so the top bar holds still. Browsers without view transitions,
    and anyone who asks for less motion, just switch. */
 .tabs { position: relative; }
 .tabs button { position: relative; }
-.tabpill { position: absolute; top: 3px; bottom: 3px; left: 0; width: 0; border-radius: 9px; pointer-events: none;
-    background: var(--menu); box-shadow: 0 1px 3px var(--shadow); view-transition-name: tabpill; }
+.tabpill { position: absolute; top: 4px; bottom: 4px; left: 0; width: 0; border-radius: var(--r-s); pointer-events: none;
+    background: var(--raised); box-shadow: var(--shadow-lit); view-transition-name: tabpill; }
 .tabs.pilled button[aria-pressed="true"] { background: none; box-shadow: none; }
 .tabs button[data-t="prices"] { view-transition-name: tab-prices; }
 .tabs button[data-t="locket"] { view-transition-name: tab-locket; }
 :root { view-transition-name: none; }
 :root::view-transition { pointer-events: none; }
-::view-transition-group(tabpill) { animation-duration: .55s;
-    animation-timing-function: linear(0, 0.062, 0.204, 0.377, 0.548, 0.7, 0.822, 0.913, 0.976, 1.016, 1.037, 1.045, 1.045, 1.04, 1.032, 1.024, 1.017, 1.01, 1.006, 1.002, 1); }
+::view-transition-group(tabpill) { animation-duration: 340ms; animation-timing-function: cubic-bezier(.3, 1.3, .5, 1); }
 /* While it moves the pill is drawn fresh, not as a stretched picture of the old and new one. */
 ::view-transition-old(tabpill), ::view-transition-new(tabpill) { animation: none; opacity: 0; }
-::view-transition-image-pair(tabpill) { border-radius: 9px; background: var(--menu); box-shadow: 0 1px 3px var(--shadow);
-    animation: tabpill-stretch .55s cubic-bezier(.3, 0, .3, 1); }
-@keyframes tabpill-stretch { 0%, 100% { scale: 1; } 35% { scale: 1.08 .88; } }
-::view-transition-group(tab-prices), ::view-transition-group(tab-locket) { animation-duration: .25s; }
+::view-transition-image-pair(tabpill) { border-radius: var(--r-s); background: var(--raised); box-shadow: var(--shadow-lit); }
+::view-transition-group(tab-prices), ::view-transition-group(tab-locket),
+::view-transition-old(tab-prices), ::view-transition-old(tab-locket), ::view-transition-new(tab-prices), ::view-transition-new(tab-locket) { animation-duration: var(--quick); }
 /* The bar and the version tag hold still as their own layers; the page is a tab switch: the old
    one slides 24px towards where the finger went and fades, the new one slides in 24px from the other side
    (--tx-dir: 1 to Locket, -1 to Prices, 0 for anyone who asks for less motion, who gets a fade only). */
@@ -506,71 +549,73 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
 ::view-transition-group(tx-badge), ::view-transition-new(tx-badge) { animation: none; }
 ::view-transition-old(tx-bar), ::view-transition-old(tx-badge) { display: none; }
 ::view-transition-group(tx-page) { animation: none; }
-::view-transition-old(tx-page) { animation: tx-out 170ms cubic-bezier(.4, 0, 1, 1) both; }
-::view-transition-new(tx-page) { animation: tx-in 280ms cubic-bezier(.2, .8, .2, 1) both; }
+::view-transition-old(tx-page) { animation: tx-out var(--quick) var(--leave) both; }
+::view-transition-new(tx-page) { animation: tx-in var(--move) var(--ease) both; }
 @keyframes tx-out { to { opacity: 0; transform: translateX(calc(var(--tx-dir, 1) * -24px)); } }
 @keyframes tx-in { from { opacity: 0; transform: translateX(calc(var(--tx-dir, 1) * 24px)); } }
 /* A chart drawn afresh crossfades (app.js morphCharts). */
 /* ...and only the charts move then: the tab pill and its labels sit still. */
 :root.tx-quiet::view-transition-group(*), :root.tx-quiet::view-transition-image-pair(*) { animation: none; }
 /* Less motion: the tab pill moves to the new tab at once instead of sliding and stretching. */
-@media (prefers-reduced-motion: reduce) { ::view-transition-group(tabpill), ::view-transition-image-pair(tabpill) { animation: none; } }
-::view-transition-group(tx-chart0), ::view-transition-group(tx-chart1) { animation-duration: 260ms; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
-::view-transition-old(tx-chart0), ::view-transition-old(tx-chart1), ::view-transition-new(tx-chart0), ::view-transition-new(tx-chart1) { animation-duration: 260ms; }
+@media (prefers-reduced-motion: reduce) { ::view-transition-group(tabpill) { animation: none; } }
+::view-transition-group(tx-chart0), ::view-transition-group(tx-chart1) { animation-duration: var(--move); animation-timing-function: var(--ease); }
+::view-transition-old(tx-chart0), ::view-transition-old(tx-chart1), ::view-transition-new(tx-chart0), ::view-transition-new(tx-chart1) { animation-duration: var(--move); }
 
-/* Locket, signed out: one card that signs you in. */
-.locked { padding: 18px 16px 16px; }
-.lockedtext { margin: 0 0 14px; font-size: 16px; color: var(--soft); }
-.lockedtext .ic { top: .1em; margin-right: .45em; color: var(--gold-ink); }
-.locked .btn.primary { display: inline-flex; align-items: center; text-decoration: none; }
+/* Locket, signed out (or shut for another reason): one card that signs you in, alone, so it stands in the middle. */
+.locked { padding: 24px 20px 20px; text-align: center; }
+.lockedtext { margin: 0 0 16px; font-size: var(--t-m); }
+.lockedtext .ic { display: block; margin: 0 auto 12px; top: 0; font-size: var(--t-xl); color: var(--gold-ink); }
+.locked .btn.primary { justify-content: center; min-width: 160px; }
 .locked .btn[hidden], .mineghost[hidden] { display: none; }
 /* The faint top line waits a moment, so an answer that comes quickly never shows it at all. */
-.mineghost { animation: mineghost .2s .3s both; }
+.mineghost { animation: mineghost var(--quick) .3s both; }
 @keyframes mineghost { from { opacity: 0; } }
 .locketview[hidden], .layout[hidden] { display: none; }
 .locketview { padding-top: 8px; }
+@media (max-width: 1119.98px) and (min-height: 480.02px) {
+    .locketview:not([hidden]):has(> .locked:not([hidden])) { min-height: 100%; display: grid; align-content: center; justify-items: center; padding: 0; }
+    .locked { width: 100%; max-width: 360px; }
+}
 
 /* ── where the numbers come from ── */
-.linksrow { display: flex; align-items: center; gap: 8px; margin: 4px 0 0; }
+.linksrow { display: flex; align-items: center; gap: 8px; margin: 0; }
 .links { display: flex; flex-wrap: wrap; gap: 8px; }
 .links a, .links button {
     font: inherit;
-    font-size: 15px;
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    padding: 9px 14px;
-    border-radius: 12px;
-    border: 1px solid rgba(var(--lift), .13);
-    background: rgba(var(--lift), .05);
+    border-radius: var(--r-m);
+    border: 1px solid var(--frame);
+    background: var(--card);
+    box-shadow: var(--shadow-card);
+    transition: background var(--quick) var(--ease);
     color: var(--text);
     text-decoration: none;
     cursor: pointer;
     touch-action: manipulation;
 }
-.links a:active, .links button:active { background: rgba(var(--lift), .12); }
+.links a:active, .links button:active, .glance:active { background: var(--pressed); transition-duration: var(--press); }
 /* Two square buttons: the picture's own thumbnail, and the post. */
-.links a, .links button { width: var(--control); height: var(--control); box-sizing: border-box; padding: 0; justify-content: center; font-size: 18px; }
+.links a, .links button { width: var(--control); height: var(--control); box-sizing: border-box; padding: 0; justify-content: center; font-size: var(--t-m); }
 .links .ic { margin: 0; top: 0; }
-.links img { width: 26px; height: 26px; border-radius: 5px; object-fit: cover; }
+.links img { width: 28px; height: 28px; border-radius: var(--r-s); object-fit: cover; }
 /* Your gold, at the row's far end under the thumb: the locket's icon, what it is worth, and the gain since you paid. */
 .glance { margin-left: auto; min-width: 0; height: var(--control); box-sizing: border-box; display: inline-flex; align-items: center; gap: 8px;
-    padding: 0 14px; border-radius: 12px; border: 1px solid rgba(var(--lift), .13); background: rgba(var(--lift), .05);
-    font: inherit; font-size: 16px; font-weight: 700; color: var(--text); cursor: pointer; touch-action: manipulation;
-    font-variant-numeric: tabular-nums; white-space: nowrap; animation: glance .2s ease-out both; }
+    padding: 0 14px; border-radius: var(--r-m); border: 1px solid var(--frame); background: var(--card); box-shadow: var(--shadow-card);
+    font: inherit; font-size: var(--t-m); font-weight: 700; color: var(--text); cursor: pointer; touch-action: manipulation;
+    font-variant-numeric: tabular-nums; white-space: nowrap; transition: background var(--quick) var(--ease); animation: glance var(--quick) var(--ease) backwards; }
 .glance[hidden] { display: none; }
 .glance .ic { margin: 0; top: 0; color: var(--gold-ink); }
-.glance .unit { font-size: 12px; font-weight: 500; color: var(--soft); margin-left: -4px; }
-.glance .pct { font-size: 14px; font-weight: 600; }
+.glance .unit { font-size: var(--t-xs); font-weight: 500; color: var(--soft); margin-left: -4px; }
+.glance .pct { font-size: var(--t-s); }
 .glance .pct.up { color: var(--up); }
 .glance .pct.down { color: var(--down); }
-.glance:active { background: rgba(var(--lift), .12); }
 .glance:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 @keyframes glance { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .glance { animation: none; } }
 
 @media (hover: hover) and (pointer: fine) {
-    .btn:hover, .links a:hover, .links button:hover, .glance:hover { background: rgba(var(--lift), .11); border-color: rgba(var(--lift), .2); }
+    .btn:hover, .links a:hover, .links button:hover, .glance:hover { background: color-mix(in srgb, var(--pressed) 60%, var(--raised)); }
     .ranges button:hover:not([aria-pressed="true"]) { color: var(--text); background: rgba(var(--lift), .06); }
     .bedit:hover { background: rgba(var(--lift), .05); }
     .btn.primary:hover { background: var(--gold); filter: brightness(1.06); }
@@ -580,26 +625,27 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
 dialog {
     max-width: min(92vw, 560px);
     max-height: 88vh;
-    padding: 10px;
-    border: 1px solid rgba(var(--lift), .14);
-    border-radius: 18px;
-    background: var(--menu);
+    padding: 12px;
+    border: 1px solid var(--raised-edge);
+    border-radius: var(--r-l);
+    background: var(--card);
     color: var(--text);
-    box-shadow: 0 20px 60px var(--shadow);
+    box-shadow: var(--shadow-raised);
 }
 dialog::backdrop { background: rgba(0, 0, 0, .55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 /* It grows in from a touch smaller over a fading backdrop, and fades away again when closed (app.js). */
-dialog[open] { animation: photo-in 260ms cubic-bezier(.2, .8, .2, 1); }
-dialog[open]::backdrop { animation: photo-fade 260ms ease-out; }
-dialog.closing, dialog.closing::backdrop { animation: photo-fade 170ms ease-in reverse forwards; }
+dialog[open] { animation: photo-in var(--move) var(--ease); }
+dialog[open]::backdrop { animation: photo-fade var(--move) var(--ease); }
+dialog.closing, dialog.closing::backdrop { animation: photo-out var(--quick) var(--leave) forwards; }
 @keyframes photo-in { from { opacity: 0; transform: scale(.94); } }
 @keyframes photo-fade { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { dialog[open] { animation-name: photo-fade; } }
+@keyframes photo-out { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { dialog[open]:not(.closing) { animation-name: photo-fade; } }
 dialog form { display: flex; justify-content: flex-end; margin-bottom: 8px; }
 /* Close is drawn small over the picture but takes a full 44pt tap. */
 dialog .close { position: relative; }
 dialog .close::before { content: ""; position: absolute; inset: -6px -2px -5px; }
-dialog img { display: block; max-width: 100%; max-height: calc(88vh - 70px); border-radius: 10px; margin: 0 auto; }
+dialog img { display: block; max-width: 100%; max-height: calc(88vh - 74px); border-radius: var(--r-s); margin: 0 auto; }
 
 /* ── Wider screens (a tablet or a computer). Under 720px nothing here applies and the phone's layout is untouched.
    From 720px the price sits on the left and a bigger chart on the right; the locket keeps its own tab, its total and
@@ -618,15 +664,15 @@ dialog img { display: block; max-width: 100%; max-height: calc(88vh - 70px); bor
     }
     /* The price takes the width its column has, no more: 128px where there is room. */
     .hero { grid-area: hero; padding-top: 18px; container-type: inline-size; }
-    .price .whole { font-size: min(128px, 30cqi); }
-    .price .fils { font-size: min(64px, 15cqi); }
-    .chartpanel { grid-area: chart; padding: 22px 24px 16px; margin-top: 18px; }
+    .price .whole { font-size: 112px; font-size: round(down, min(128px, 30cqi), 2px); }
+    .price .fils { font-size: 56px; font-size: round(down, min(64px, 15cqi), 1px); }
+    .chartpanel { grid-area: chart; padding: 20px 20px 16px; margin-top: 18px; }
     .chartpanel .chart { height: 340px; }
     .linksrow { grid-area: links; }
     .locketview { padding-top: 18px; }
-    .mine:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-auto-flow: dense; column-gap: 32px; align-content: start; }
+    .mine:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-auto-flow: dense; column-gap: 24px; align-content: start; }
     .mine > * { grid-column: 1; }
-    .mine > .minechart { grid-column: 2; grid-row: 1 / span 5; align-self: start; margin-top: 0; }
+    .mine > .minechart { grid-column: 2; grid-row: 1 / span 5; align-self: start; }
 }
 @media (min-width: 1120px) {
     .wrap { max-width: none; }
@@ -639,19 +685,18 @@ dialog img { display: block; max-width: 100%; max-height: calc(88vh - 70px); bor
     .chartpanel .chart { height: 380px; }
     /* In its own column the locket is as on the phone: one column, its chart under the total. */
     .mine:not([hidden]) { display: block; }
-    .mine > .minechart { margin-top: 16px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .field { animation: none; }
-    .price.fresh .whole, .price.fresh .fils { animation: none; }
+    .bubble { animation: none; }
     .btn, .btn:active { transition: none; transform: none; }
 }
 
 /* ── Faint shapes where the content will appear, until the first answer, with a soft shine sweeping across ──
    The same block as every other osmosis app; the shapes sit in the page's real classes, so nothing moves when the content arrives. */
 .ghost, .mshapes { display: contents; pointer-events: none; }
-i.g { display: block; position: relative; overflow: hidden; width: var(--w, 100%); height: var(--h, 14px); border-radius: 7px;
+i.g { display: block; position: relative; overflow: hidden; width: var(--w, 100%); height: var(--h, 14px); border-radius: var(--r-s);
     background: color-mix(in srgb, currentColor 9%, transparent); }
 /* The shine is a sheet three bars wide slid across by a transform, so it runs on the graphics chip
    and keeps gliding while the page is busy loading. */
@@ -689,7 +734,7 @@ i.g::after { content: ""; position: absolute; top: 0; bottom: 0; left: -200%; wi
     .chartpanel .chart { flex: 1 0 240px; height: auto; min-height: 0; max-height: 120cqi; }
     .layout > .linksrow { margin-top: 12px; }
     .mine:not([hidden]) { display: flex; flex-direction: column; min-height: calc(100svh - 196px); }
-    .mine > .minechart:not([hidden]) { flex: 1 0 auto; align-self: stretch; display: flex; flex-direction: column; margin-top: 16px; container-type: inline-size; }
+    .mine > .minechart:not([hidden]) { flex: 1 0 auto; align-self: stretch; display: flex; flex-direction: column; container-type: inline-size; }
     .minechart .chart { flex: 1 0 170px; height: auto; min-height: 0; max-height: 120cqi; }
 }
 
@@ -706,7 +751,7 @@ html { --z: 1; }
     body, .wrap { height: calc(100dvh / var(--z)); }
     #page { margin-inline: calc(50% - 50vw / var(--z)); padding-inline: calc(50vw / var(--z) - 50%); }
     dialog { max-height: calc(88vh / var(--z)); }
-    dialog img { max-height: calc(88vh / var(--z) - 70px); }
+    dialog img { max-height: calc(88vh / var(--z) - 74px); }
 }
 
 /* ── A tablet held sideways ── the price lies across the top with the switches over it and its moves beside it, the
@@ -732,21 +777,27 @@ html { --z: 1; }
     .chartpanel .chart { flex: 1 1 240px; height: auto; min-height: 240px; }
     .chart svg { position: absolute; inset: 0; }
     .locketview > .panel { margin-bottom: 0; }
-    .mine:not([hidden]) { display: flex; flex-direction: column; min-height: calc(var(--tall) - 18px); box-sizing: border-box; padding-bottom: 4px; }
-    .mine > .minechart:not([hidden]) { flex: 1 0 auto; align-self: stretch; display: flex; flex-direction: column; margin-top: 12px; }
+    .mine:not([hidden]) { display: flex; flex-direction: column; min-height: calc(var(--tall) - 18px); box-sizing: border-box; }
+    /* Three cards in one screen's height: a smaller total keeps its gain beside it, and the cards stand closer. */
+    .mine .panel { padding-block: 12px; margin-bottom: 8px; }
+    .mine .buys { padding-block: 2px; }
+    .worth .total { font-size: var(--t-xl); }
+    .minehead { align-items: center; }
+    .pbar { margin: 10px 0; }
+    .minechart .legend { margin-top: 2px; }
+    .mine > :last-child { margin-bottom: 0; }
+    .mine > .minechart:not([hidden]) { flex: 1 0 auto; align-self: stretch; display: flex; flex-direction: column; }
     .minechart .chart { flex: 1 0 104px; height: auto; min-height: 0; max-height: none; }
-    .buys { margin-top: 10px; }
     .buyrow { padding: 9px 0; }
 }
 
 /* In a browser's window there is less height: the purchases stand closer, so the last one still shows. */
 @media (min-width: 1120px) and (max-width: 1399.98px) and (min-height: 600px) and (max-height: 700px) {
-    .mine { padding-top: 12px; }
-    .pbar { margin: 10px 0 8px; }
-    .mine > .minechart:not([hidden]) { margin-top: 8px; }
+    .mine .panel { padding-block: 8px; }
+    .mine .buys { padding-block: 2px; }
+    .pbar { margin: 8px 0; }
     .minechart .chart { flex-basis: 96px; margin-top: 4px; }
     .legend { margin-top: 2px; }
-    .buys { margin-top: 6px; }
     .buyrow { padding: 6px 0; }
 }
 
@@ -764,8 +815,9 @@ html { --z: 1; }
     /* The bar gives its height to the page: the name lies over the left column's first row, the tabs at the lower right. */
     .bar { position: absolute; inset: 10px var(--edge) var(--foot) max(44px, env(safe-area-inset-left)); display: block; pointer-events: none; }
     .bar, html.ios-app .bar { padding: 0; }
-    h1 { font-size: 23px; height: 44px; }
+    h1 { font-size: var(--t-l); height: 44px; }
     #tabs { position: absolute; right: 0; bottom: 0; width: var(--side); pointer-events: auto; }
+    .panel #ranges, .panel #mranges { background: var(--track); }   /* here they stand on the page, under the others */
     #tabs button, #ranges button, #mranges button, .pick button { flex: 1; min-width: 0; padding: 0; }
     #page { padding: 10px calc(50vw - 50%) var(--foot); overflow: hidden; -webkit-mask: none; mask: none; }
 
@@ -778,7 +830,6 @@ html { --z: 1; }
     .price .whole { font-size: 76px; }
     .price .fils { font-size: 38px; }
     .moves { margin-top: 8px; }
-    .move .delta { font-size: 20px; }
     .meta { position: absolute; top: 0; left: 96px; right: calc(var(--side) + 20px); height: 44px; margin: 0; padding: 0; border: 0; justify-content: flex-end; flex-wrap: nowrap; gap: 14px; white-space: nowrap; }
     .status { flex: none; margin: 0 -14px 0 -10px; }
     .pick { position: absolute; right: 0; bottom: calc(2 * var(--row)); width: var(--side); margin: 0; gap: 8px; }
@@ -787,7 +838,7 @@ html { --z: 1; }
     #ranges { position: absolute; right: 0; bottom: var(--row); width: var(--side); }
     .layout > .linksrow { position: absolute; right: 0; bottom: calc(3 * var(--row)); width: var(--side); margin: 0; }
     .links { margin-left: auto; order: 1; flex-wrap: nowrap; }
-    .glance { flex: 1; margin: 0; justify-content: center; padding: 0 8px; gap: 6px; font-size: 15px; }
+    .glance { flex: 1; margin: 0; justify-content: center; padding: 0 8px; gap: 6px; }
     .chartpanel { grid-area: chart; align-self: stretch; position: static; display: flex; flex-direction: column; margin: 8px 0 0; padding: 10px 14px 8px; }
     .chartpanel .charthead { display: block; }
     .chartpanel .chart { flex: 1; height: auto; min-height: 0; margin-top: 6px; }
@@ -799,18 +850,21 @@ html { --z: 1; }
     .locked { position: absolute; right: var(--edge); bottom: calc(var(--foot) + var(--row)); width: var(--side); box-sizing: border-box; margin: 0; }
     .locked .btn { min-height: 44px; }
     .mine:not([hidden]) {
-        position: static; height: 100%; margin: 0; padding: 0; border: 0; background: none; display: grid; gap: 0 20px;
+        position: static; height: 100%; margin: 0; padding: 0; display: grid; gap: 0 20px;
         grid-template-columns: minmax(0, 1fr) var(--side); grid-template-rows: 44px auto auto minmax(0, 1fr); grid-template-areas: "name buys" "sum buys" "stats buys" "chart buys";
     }
-    .mine > .minehead { grid-area: sum; display: block; }
-    .mine > #minestats { grid-area: stats; }
+    /* No cards here: the two columns part them, and the room goes to the figures. */
+    .mine .panel { position: static; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; border-radius: 0; }
+    .mine > .sumcard { display: contents; }
+    .chart .dot { stroke: var(--night); }
+    .mine .minehead { grid-area: sum; display: block; }
+    .mine #minestats { grid-area: stats; }
     .mine > .buys { grid-area: buys; min-height: 0; margin: 0 -10px calc(2 * var(--row)); padding: 0 10px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
     .mine > .buys::-webkit-scrollbar { display: none; }
-    .buyrow:first-child { border-top-color: transparent; }
     .buyrow { padding: 9px 0; }
     .buyrow { grid-template-columns: minmax(0, 1fr) auto; }
     .bheld, .bwhen { white-space: nowrap; }
-    .worth .total { font-size: 30px; }
+    .worth .total { font-size: var(--t-xl); }
     .pbar { margin: 10px 0 8px; height: 8px; }
     .mine > .minechart:not([hidden]) { grid-area: chart; align-self: stretch; margin: 8px 0 0; display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto minmax(0, 1fr); }
     .minechart .charthead { display: block; }
@@ -820,13 +874,13 @@ html { --z: 1; }
     .mine .add, .minehead:has(.mineempty) .add { position: absolute; right: var(--edge); bottom: calc(var(--foot) + var(--row)); margin: 0; }
 
     /* The form comes in from the right edge, as tall as the screen; Save ends up under the thumb. */
-    .mine > .addform {
+    .mine .addform {
         position: absolute; z-index: 25; top: 0; right: 0; bottom: 0; width: calc(min(390px, 50%) + env(safe-area-inset-right)); box-sizing: border-box;
         height: 100% !important; margin: 0 !important; padding: 16px var(--edge) var(--foot) 20px !important; overflow-y: auto;
-        border: 0; border-left: 1px solid var(--glass-edge); border-radius: 26px 0 0 26px; background: var(--night); box-shadow: -10px 0 40px var(--shadow);
-        animation: side-in 280ms cubic-bezier(.2, .8, .2, 1);
+        border: 0; border-left: 1px solid var(--raised-edge); border-radius: var(--r-l) 0 0 var(--r-l); background: var(--card); box-shadow: var(--shadow-raised);
+        animation: side-in var(--move) var(--ease);
     }
-    .mine > .addform:not([hidden]) { display: flex; flex-direction: column; }
+    .mine .addform:not([hidden]) { display: flex; flex-direction: column; }
     /* The rest of the page is dimmed and out of reach while it is open. */
     body:has(.addform:not([hidden])) #page::before { content: ""; position: absolute; z-index: 24; inset: 0; background: rgba(0, 0, 0, .5); }
     .addform .formbtns { margin-top: auto; padding-top: 10px; flex-direction: row-reverse; }
@@ -835,17 +889,20 @@ html { --z: 1; }
 
     /* The official picture too, as tall as the screen, its close button beside it at the lower right. */
     dialog { max-width: none; max-height: none; width: calc(min(390px, 50%) + env(safe-area-inset-right)); height: 100%; box-sizing: border-box; margin: 0 0 0 auto;
-        padding: 12px var(--edge) var(--foot) 16px; border: 0; border-left: 1px solid var(--glass-edge); border-radius: 26px 0 0 26px; }
-    dialog[open] { display: flex; gap: 16px; animation-name: side-in; }
+        padding: 12px var(--edge) var(--foot) 16px; border: 0; border-left: 1px solid var(--raised-edge); border-radius: var(--r-l) 0 0 var(--r-l); }
+    dialog[open] { display: flex; gap: 16px; }
+    dialog[open]:not(.closing) { animation-name: side-in; }
+    dialog.closing { animation-name: side-out; }
     dialog form { order: 1; flex: none; align-items: flex-end; margin: 0; }
-    dialog .close { min-height: 48px; padding-inline: 20px; font-size: 15px; }
+    dialog .close { min-height: 48px; padding-inline: 20px; font-size: var(--t-m); }
     dialog img { min-width: 0; max-height: 100%; margin: auto; }
 
     .toast { left: auto; right: var(--edge); bottom: calc(var(--foot) + 2 * var(--row)); width: var(--side); box-sizing: border-box; margin: 0; }
 }
 @keyframes side-in { from { transform: translateX(100%); } }
-@media (prefers-reduced-motion: reduce) { .mine > .addform, dialog[open] { animation-name: photo-fade; } }
-@media (orientation: landscape) and (min-width: 560px) and (max-width: 720px) and (max-height: 480px) { .meta { gap: 8px; font-size: 14px; } }
+@keyframes side-out { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .mine .addform, dialog[open]:not(.closing) { animation-name: photo-fade; } dialog.closing { animation-name: photo-out; } }
+@media (orientation: landscape) and (min-width: 560px) and (max-width: 720px) and (max-height: 480px) { .meta { gap: 8px; } }
 /* In a browser there is less height: the moves stand beside the price instead of under it. With the keyboard open the
    form gives up its empty lines. */
 @media (orientation: landscape) and (min-width: 560px) and (max-width: 1000px) and (max-height: 360px) {
@@ -853,13 +910,13 @@ html { --z: 1; }
     .hero > .label { position: absolute; }
     .price .whole { font-size: 60px; }
     .price .fils { font-size: 30px; }
-    .price .unit { font-size: 14px; }
+    .price .unit { font-size: var(--t-s); }
     .moves { flex-direction: column; gap: 4px; margin: 0; }
-    .move .delta { font-size: 15px; }
-    .move .since { font-size: 12px; }
+    .move .delta { font-size: var(--t-s); }
+    .move .arrow, .move .since { font-size: var(--t-xs); }
 }
 @media (orientation: landscape) and (min-width: 560px) and (max-width: 1000px) and (max-height: 260px) {
-    .mine > .addform { padding-top: 10px !important; padding-bottom: 10px !important; }
+    .mine .addform { padding-top: 10px !important; padding-bottom: 10px !important; }
     .addform .fields { gap: 8px; }
     .pergram { margin-top: 4px; }
     .pergram:empty { min-height: 0; margin: 0; }

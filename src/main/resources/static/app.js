@@ -18,12 +18,14 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   var karat = 'k21';
   // Prices from your side: buy is what you pay a shop, sell what a shop pays you.
   var side = 'buy';
-  var shownId = null;               // the post the price shows, to light it up when a new one arrives
+  var shownId = null;               // the post the price shows, to count across when a new one arrives
   var fetchedAt = null;
   var offline = false;              // the last fetch failed: what's shown is as of fetchedAt
   var range = 7;
   // Until v42 the choices were kept between visits; clear what an earlier version stored.
   try { ['gold.karat', 'gold.price', 'gold.range', 'gold.tab'].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) { /* private mode */ }
+  // The page's three speeds and two curves, the same as in app.css: a small change, a panel or a screen; arriving, leaving.
+  var QUICK = 180, MOVE = 280, ARRIVE = 'cubic-bezier(.2, .8, .2, 1)', LEAVE = 'cubic-bezier(.4, 0, 1, 1)';
   var $ = function (id) { return document.getElementById(id); };
 
   // Small line icons in the text's own colour, drawn on a 16-unit grid.
@@ -194,7 +196,10 @@ document.addEventListener('touchstart', function () {}, { passive: true });
           shownText = text;
           all = collect(answer);
           posts = all.filter(function (p) { return val(p) !== null; });
-          render();
+          var latest = posts[posts.length - 1];
+          // A new price while the page is up counts across to it, and its chart fades over, as picking a karat does.
+          if (shownId && latest && latest.id !== shownId && !document.hidden) { tweenNext = true; morphCharts(render); }
+          else { render(); }
         }
         // Opened on the kept prices: a newer post goes in once the opening has set the page down, never mid-move.
         if (wasKept && window.osmosisStartDone) { renderStatus(clock()); return window.osmosisStartDone.then(draw); }
@@ -247,7 +252,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   }
 
   // Picking another karat or side counts the numbers across to the new price instead of swapping them
-  // (a fade for anyone who asks for less motion); a fresh price from the server is flashed instead (.fresh).
+  // (a fade for anyone who asks for less motion), and so does a new price arriving from the server.
   var tweenNext = false, heroShown = null, buyShown = null, counting = {};
   function count(key, from, to, draw) {
     var n = counting[key] = (counting[key] || 0) + 1;
@@ -255,10 +260,10 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
       draw(to);
       var box = key === 'hero' ? $('price') : $('buy');
-      box.animate([{ opacity: .35 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
+      box.animate([{ opacity: .35 }, { opacity: 1 }], { duration: QUICK, easing: ARRIVE });
       return;
     }
-    var start = performance.now(), ms = 420;
+    var start = performance.now(), ms = MOVE;
     (function step(t) {
       if (counting[key] !== n) { return; }
       var k = Math.min(1, (t - start) / ms), e = 1 - Math.pow(1 - k, 3);
@@ -291,9 +296,6 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     count('hero', tweening ? heroShown : null, v, function (x) { var t = n3(x), d = t.indexOf('.'); whole.textContent = t.slice(0, d); fils.textContent = t.slice(d); });
     heroShown = v;
     price.setAttribute('aria-label', s + ' Jordanian dinars per gram');
-    if (shownId && shownId !== latest.id) {
-      price.classList.remove('fresh'); void price.offsetWidth; price.classList.add('fresh');
-    }
     shownId = latest.id;
 
     // Since the post before this one.
@@ -677,8 +679,6 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   function choose(k, s) {
     karat = k; side = s;
     posts = all.filter(function (p) { return val(p) !== null; });
-    // A new choice is not a new price: don't flash it as one; count across to it instead.
-    shownId = null;
     tweenNext = true;
     morphCharts(render);
   }
@@ -689,7 +689,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var d = $('photo');
     if (!d.open || d.classList.contains('closing')) { return; }
     d.classList.add('closing');
-    var a = d.getAnimations().filter(function (x) { return x.animationName === 'photo-fade'; })[0];
+    var a = d.getAnimations().filter(function (x) { return x.animationName === 'photo-out' || x.animationName === 'side-out'; })[0];
     function end() { d.close(); d.classList.remove('closing'); }
     if (a) { a.finished.then(end, end); } else { end(); }
   }
@@ -1035,7 +1035,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     });
 
     var add = $('addbtn');
-    add.hidden = adding || !canEdit;
+    add.hidden = !canEdit;
+    add.classList.toggle('away', adding);
     if (!add.firstChild) { add.appendChild(icon('plus')); }
     reveal($('addform'), adding);
     $('fdelete').hidden = editing === null;
@@ -1056,7 +1057,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       : [{ height: '0px', opacity: 0, marginTop: '0px', paddingTop: '0px' }, { height: h + 'px', opacity: 1 }];
     if (!show) { frames.reverse(); }
     el.dataset.going = want;
-    var a = el.animate(frames, { duration: show ? 260 : 200, easing: show ? 'cubic-bezier(.2, .8, .2, 1)' : 'cubic-bezier(.4, 0, 1, 1)' });
+    var a = el.animate(frames, { duration: show ? MOVE : QUICK, easing: show ? ARRIVE : LEAVE });
     a.onfinish = function () { if (el.dataset.going === want) { delete el.dataset.going; if (!show) { el.hidden = true; } } };
   }
 
@@ -1213,7 +1214,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       list.insertBefore(ghost, list.children[at] || null);
       var a = ghost.animate(matchMedia('(prefers-reduced-motion: reduce)').matches ? [{ opacity: 1 }, { opacity: 0 }]
         : [{ height: h + 'px', opacity: 1 }, { height: '0px', opacity: 0, paddingTop: '0px', paddingBottom: '0px' }],
-        { duration: 240, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'forwards' });
+        { duration: QUICK, easing: LEAVE, fill: 'forwards' });
       a.onfinish = function () { ghost.remove(); };
     };
   }
@@ -1224,7 +1225,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     li.classList.add('arriving');
     var a = li.animate(matchMedia('(prefers-reduced-motion: reduce)').matches ? [{ opacity: 0 }, { opacity: 1 }]
       : [{ height: '0px', opacity: 0, paddingTop: '0px', paddingBottom: '0px' }, { height: h + 'px', opacity: 1 }],
-      { duration: 280, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+      { duration: MOVE, easing: ARRIVE });
     a.onfinish = function () { li.classList.remove('arriving'); };
   }
   function flushDelete() {
@@ -1396,6 +1397,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   // Back or forward to the page from the browser's memory of it: the same.
   window.addEventListener('pageshow', function (e) { if (e.persisted) { retime(); load(); loadMine(); } });
   window.addEventListener('pagehide', flushDelete);
+  renderPicks();   // which karat and side are chosen shows from the first frame, not only once a price has come
   drawKept();
   load();
   // The prices tab doesn't show your purchases: they are asked for once the opening is over, not during it.
