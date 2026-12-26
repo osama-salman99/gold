@@ -10,6 +10,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -34,6 +36,8 @@ import work.osmosis.gold.source.Tracker;
 @RestController
 @RequiresPrivilege("gold:view")
 public class PurchaseController {
+
+    private static final Logger log = LoggerFactory.getLogger(PurchaseController.class);
 
     static final Set<String> KARATS = Set.of("k24", "k21", "k18");
     // More than anyone keeps at home, so a slipped digit is refused rather than stored.
@@ -67,7 +71,7 @@ public class PurchaseController {
     @PutMapping("/api/purchases/{id}")
     @RequiresPrivilege("gold:edit")
     public ResponseEntity<Map<String, Object>> correct(@PathVariable long id, @RequestBody NewPurchase p) {
-        Purchase found = repo.findById(id)
+        Purchase found = repo.findByIdAndDeletedAtIsNull(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "That purchase is gone. Reload the page."));
         LocalDate on = checked(p);
         found.correct(on, p.karat(), scale3(p.grams()), scale3(p.paid()));
@@ -94,10 +98,15 @@ public class PurchaseController {
         return on;
     }
 
+    /** Takes a purchase off the list. The row stays stored with the time it was deleted, so a mistake can be undone. */
     @DeleteMapping("/api/purchases/{id}")
     @RequiresPrivilege("gold:edit")
     public ResponseEntity<Map<String, Object>> delete(@PathVariable long id) {
-        repo.deleteById(id);
+        repo.findByIdAndDeletedAtIsNull(id).ifPresent(p -> {
+            p.delete(Instant.now());
+            repo.save(p);
+            log.info("Purchase {} deleted; its row is kept", id);
+        });
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(body());
     }
 
@@ -116,7 +125,7 @@ public class PurchaseController {
     }
 
     private Map<String, Object> body() {
-        List<Map<String, Object>> list = repo.findAllByOrderByBoughtOnDescAddedAtDesc().stream().map(p -> {
+        List<Map<String, Object>> list = repo.findAllByDeletedAtIsNullOrderByBoughtOnDescAddedAtDesc().stream().map(p -> {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("id", p.getId());
             m.put("boughtOn", p.getBoughtOn().toString());

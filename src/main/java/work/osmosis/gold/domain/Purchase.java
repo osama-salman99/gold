@@ -37,6 +37,10 @@ public class Purchase {
     // When it was added, so two purchases on one day keep the order you added them in.
     private Instant addedAt;
 
+    // When you deleted it, or null. A deleted purchase leaves the list but stays stored, so one deleted by mistake
+    // can be put back.
+    private Instant deletedAt;
+
     protected Purchase() {
     }
 
@@ -56,10 +60,15 @@ public class Purchase {
         this.paid = paid;
     }
 
+    public void delete(Instant at) {
+        this.deletedAt = at;
+    }
+
     public Long getId() { return id; }
     public LocalDate getBoughtOn() { return boughtOn; }
     public String getKarat() { return karat; }
     public BigDecimal getGrams() { return grams; }
     public BigDecimal getPaid() { return paid; }
     public Instant getAddedAt() { return addedAt; }
+    public Instant getDeletedAt() { return deletedAt; }
 }

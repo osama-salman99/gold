@@ -73,7 +73,7 @@ renamed `posts.json.done`.
 - Behind the login: `GET /api/purchases` → `{purchases:[{id, boughtOn, karat, grams, paid}]}`, newest first;
   `POST /api/purchases` with `{boughtOn?, karat, grams, paid}` (`karat` is `k24`, `k21` or `k18`, `paid` the
   total in dinars), `PUT /api/purchases/{id}` with the same body to correct one in place, and
-  `DELETE /api/purchases/{id}`, all answering with the whole list; `GET /api/csrf` for the
+  `DELETE /api/purchases/{id}` (off the list, but the row stays stored with `deleted_at`), all answering with the whole list; `GET /api/csrf` for the
   token the changes need.
 
 ## Running

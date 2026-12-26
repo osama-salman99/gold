@@ -1,5 +1,6 @@
 package work.osmosis.gold.web;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.startsWith;
@@ -26,6 +27,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.junit.jupiter.api.AfterAll;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import work.osmosis.gold.domain.Purchase;
 import work.osmosis.gold.domain.PurchaseRepository;
 import work.osmosis.gold.source.Tracker;
 
@@ -117,6 +119,13 @@ class PurchaseApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.purchases", hasSize(1)))
                 .andExpect(jsonPath("$.purchases[0].boughtOn").value("2025-01-01"));
+
+        // Deleted by mistake: off the list and no longer correctable, but still stored as it was.
+        Purchase kept = purchases.findById(id).orElseThrow();
+        assertThat(kept.getDeletedAt()).isNotNull();
+        assertThat(kept.getGrams()).isEqualByComparingTo("5.25");
+        mvc.perform(json(put("/api/purchases/" + id), "{\"karat\":\"k21\",\"grams\":10,\"paid\":800}"))
+                .andExpect(status().isNotFound());
     }
 
     @Test
