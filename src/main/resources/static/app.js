@@ -665,15 +665,24 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   // A chart drawn afresh (another range, karat or side) crossfades from the old drawing instead of swapping in
   // one frame: only the charts are named for this short view transition, the rest of the page stays live.
-  var morphing = 0;
+  // The last tap wins: one that comes while something still moves ends that move and shows its own result at once.
+  var morphing = 0, moving = null;
+  function move(update) {
+    var vt = moving = document.startViewTransition(update);
+    function done() { if (moving === vt) { moving = null; } }
+    vt.ready.catch(function () {});   // a move cut short says so here; nothing to do
+    vt.finished.then(done, done);
+    return vt;
+  }
   function morphCharts(update) {
-    if (!document.startViewTransition || morphing) { update(); return; }
+    if (moving) { moving.skipTransition(); update(); return; }
+    if (!document.startViewTransition) { update(); return; }
     var boxes = [$('chart'), $('mchart')];
     boxes.forEach(function (b, i) { b.style.viewTransitionName = 'tx-chart' + i; });
     var n = ++morphing, root = document.documentElement;
     root.classList.add('tx-quiet');
     function done() { if (n === morphing) { morphing = 0; root.classList.remove('tx-quiet'); boxes.forEach(function (b) { b.style.viewTransitionName = ''; }); } }
-    try { document.startViewTransition(update).finished.then(done, done); } catch (e) { done(); update(); }
+    try { move(update).finished.then(done, done); } catch (e) { done(); update(); }
   }
 
   function choose(k, s) {
@@ -1323,15 +1332,23 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   }
   // A tap runs a view transition that slides the pill across and fades the page (see "Switching tabs" in
   // app.css). The page is named only while one runs, and only the newest switch takes the name off again.
-  var switches = 0;
+  // asked is the tab last asked for, which wins: it ends a move still running and shows at once.
+  var switches = 0, asked = tab;
   function switchTab(t) {
+    var n = ++switches;
+    asked = t;
+    if (moving) {
+      moving.skipTransition();
+      $('page').style.viewTransitionName = '';
+      if (t !== tab) { showTab(t); }
+      return;
+    }
     if (document.startViewTransition) {
-      var n = ++switches;
       var dir = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : order.indexOf(t) > order.indexOf(tab) ? 1 : -1;
       document.documentElement.style.setProperty('--tx-dir', dir);
       try {
         $('page').style.viewTransitionName = 'tx-page';
-        document.startViewTransition(function () { showTab(t); }).finished.finally(function () {
+        move(function () { if (n === switches) { showTab(t); } }).finished.finally(function () {
           if (n === switches) { $('page').style.viewTransitionName = ''; }
         });
         return;
@@ -1346,8 +1363,40 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   $('tabs').classList.add('pilled');
   // The tabs are icons: a rising arrow over bars for the prices, a treasure chest for your locket.
   document.querySelectorAll('#tabs button').forEach(function (b) { b.appendChild(icon(b.dataset.t === 'locket' ? 'chest' : 'trend')); });
-  $('glance').addEventListener('click', function () { if (tab !== 'locket') { switchTab('locket'); } });
-  $('tabs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && b.dataset.t !== tab) { switchTab(b.dataset.t); } });
+  $('glance').addEventListener('click', function () { if (asked !== 'locket') { switchTab('locket'); } });
+  $('tabs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && b.dataset.t !== asked) { switchTab(b.dataset.t); } });
+  // While a switch is moving the browser gives every tap to the page as a whole, not to the button under it (the
+  // iPhone sends no click at all), so a quick second tap was lost. Such a tap is matched to its button by where the
+  // finger goes down and up, and pressed for it; the click that may still follow is dropped.
+  var finger = null, pressed = null;
+  function buttonAt(x, y) {
+    if (document.querySelector('dialog[open]')) { return null; }
+    return Array.prototype.filter.call(document.querySelectorAll('.ranges button'), function (b) {
+      var r = b.getBoundingClientRect();
+      return r.width > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+    })[0] || null;
+  }
+  document.addEventListener('pointerdown', function (e) {
+    if (!e.isPrimary) { return; }
+    pressed = null;
+    var b = e.button === 0 ? buttonAt(e.clientX, e.clientY) : null;
+    finger = b && { id: e.pointerId, b: b, x: e.clientX, y: e.clientY, moving: !!moving };
+  }, true);
+  document.addEventListener('pointerup', function (e) {
+    var f = finger;
+    if (!f || e.pointerId !== f.id) { return; }
+    finger = null;
+    if (!(f.moving || moving) || buttonAt(e.clientX, e.clientY) !== f.b || Math.hypot(e.clientX - f.x, e.clientY - f.y) > 10) { return; }
+    f.b.click();
+    pressed = { b: f.b, at: performance.now() };
+  }, true);
+  document.addEventListener('pointercancel', function () { finger = null; }, true);
+  document.addEventListener('click', function (e) {
+    if (pressed && e.isTrusted && e.detail > 0 && performance.now() - pressed.at < 500 && pressed.b.contains(e.target)) {
+      e.preventDefault(); e.stopPropagation();
+    }
+    if (e.isTrusted) { pressed = null; }
+  }, true);
   showTab(tab);
 
   // Swiping the page left or right moves to the other tab. Only a clear sideways flick counts:
@@ -1381,7 +1430,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var sel = window.getSelection && window.getSelection();
     if (sel && !sel.isCollapsed) { return; }   // selecting text, not swiping
     if (BOTH.matches) { return; }   // both tabs are on screen side by side: nothing to swipe to
-    var next = order[order.indexOf(tab) + (dx < 0 ? 1 : -1)];
+    var next = order[order.indexOf(asked) + (dx < 0 ? 1 : -1)];
     if (next) { switchTab(next); }
   }, { passive: true });
 
