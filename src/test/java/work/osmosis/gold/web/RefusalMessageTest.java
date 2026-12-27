@@ -26,6 +26,8 @@ import work.osmosis.gold.source.Tracker;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "spring.datasource.url=jdbc:h2:mem:${random.uuid};DB_CLOSE_DELAY=-1",
         "management.server.port=0",
+        // This test talks plain http, over which a browser (and this cookie jar) never sends a Secure cookie.
+        "server.servlet.session.cookie.secure=false",
         "gold.data-dir=build/test-data",
         // Nothing listens here, so the background check never reaches Facebook from a test.
         "gold.facebook.page-url=http://127.0.0.1:9/"
