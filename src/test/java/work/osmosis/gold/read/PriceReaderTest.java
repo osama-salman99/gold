@@ -23,12 +23,15 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
-import org.junit.jupiter.api.condition.DisabledIfEnvironmentVariable;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
 
 /**
  * Checks the reader against pictures whose values were read by a person looking at them (samples.txt), and
- * checks that it refuses anything it cannot be sure of.
+ * checks that it refuses anything it cannot be sure of. The pictures are read side by side
+ * (junit-platform.properties turns that on for the classes that ask for it).
  */
+@Execution(ExecutionMode.CONCURRENT)
 class PriceReaderTest {
     private static final PriceReader READER = new PriceReader();
     private static List<Sample> samples;
@@ -134,26 +137,6 @@ class PriceReaderTest {
             for (int x = x0; x < x1; x++) {
                 im.setRGB(x, y, c);
             }
-        }
-    }
-
-    /** A read takes ~120 ms on a quiet machine; the limit only catches a reader that has become several times
-     * slower. Not on a shared build server: under load from other builds a read can take over a second, so no
-     * limit there says anything about the reader. */
-    @Test
-    @DisabledIfEnvironmentVariable(named = "CI", matches = "true")
-    void readsFastOnceWarm() throws IOException {
-        for (Sample s : samples) {
-            BufferedImage big = scale(image(s.file()), 1080);
-            for (int i = 0; i < 5; i++) {
-                READER.read(big);
-            }
-            long start = System.nanoTime();
-            for (int i = 0; i < 5; i++) {
-                READER.read(big);
-            }
-            long ms = (System.nanoTime() - start) / 5 / 1_000_000;
-            assertTrue(ms < 1000, s.file() + " took " + ms + " ms at 1080 px");
         }
     }
 
