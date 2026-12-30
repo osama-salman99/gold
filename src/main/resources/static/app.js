@@ -251,6 +251,32 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     $('otherside').textContent = WORD[OTHER[side]];
   }
 
+  // Moves or fades one part by the numbers registered in app.css (which says why): x in px, show from 0 to 1, and in
+  // `more` a frame's plain styles (a height, a padding). The styles it needs stay on it only while it runs. An iPhone moves
+  // it by the real thing instead: nothing blinks there, and that runs smoothly beside a busy page, which a number does not.
+  var SMOOTH = window.CSS && CSS.supports('-webkit-touch-callout', 'none');
+  function paintMove(el, frames, opts) {
+    var moves = 'x' in frames[0], fades = 'show' in frames[0];
+    function wear(on) {
+      if (SMOOTH) { return; }
+      el.style.translate = on && moves ? 'var(--slide-x) 0' : '';
+      el.style.opacity = on && fades ? 'var(--show)' : '';
+    }
+    if (el.paintMove) { el.paintMove.cancel(); }
+    wear(true);
+    var a = el.animate(frames.map(function (f) {
+      var o = Object.assign({}, f.more);
+      if (moves) { if (SMOOTH) { o.translate = f.x + 'px 0'; } else { o['--slide-x'] = f.x + 'px'; } }
+      if (fades) { o[SMOOTH ? 'opacity' : '--show'] = f.show; }
+      return o;
+    }), opts);
+    el.paintMove = a;
+    a.finished.catch(function () {}).then(function () {
+      if (el.paintMove === a && !opts.fill) { wear(false); }
+    });
+    return a;
+  }
+
   // Picking another karat or side counts the numbers across to the new price instead of swapping them
   // (a fade for anyone who asks for less motion), and so does a new price arriving from the server.
   var tweenNext = false, heroShown = null, buyShown = null, counting = {};
@@ -260,7 +286,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
       draw(to);
       var box = key === 'hero' ? $('price') : $('buy');
-      box.animate([{ opacity: .35 }, { opacity: 1 }], { duration: QUICK, easing: ARRIVE });
+      paintMove(box, [{ show: .35 }, { show: 1 }], { duration: QUICK, easing: ARRIVE });
       return;
     }
     var start = performance.now(), ms = MOVE;
@@ -664,7 +690,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   function renderChart() { drawChart(priceChart); }
 
   // A chart drawn afresh (another range, karat or side) crossfades from the old drawing instead of swapping in
-  // one frame: only the charts are named for this short view transition, the rest of the page stays live.
+  // one frame: only the charts are named for this short view transition, the rest of the page stays live. That is the
+  // iPhone's: elsewhere a view transition blanked the page for a moment, so there the new chart shows at once and fades in.
   // The last tap wins: one that comes while something still moves ends that move and shows its own result at once.
   var morphing = 0, moving = null;
   function move(update) {
@@ -676,8 +703,13 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   }
   function morphCharts(update) {
     if (moving) { moving.skipTransition(); update(); return; }
-    if (!document.startViewTransition) { update(); return; }
     var boxes = [$('chart'), $('mchart')];
+    if (!SMOOTH) {
+      update();
+      boxes.forEach(function (b) { if (b.offsetWidth) { paintMove(b, [{ show: .4 }, { show: 1 }], { duration: MOVE, easing: ARRIVE }); } });
+      return;
+    }
+    if (!document.startViewTransition) { update(); return; }
     boxes.forEach(function (b, i) { b.style.viewTransitionName = 'tx-chart' + i; });
     var n = ++morphing, root = document.documentElement;
     root.classList.add('tx-quiet');
@@ -1062,11 +1094,11 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     el.getAnimations().forEach(function (x) { x.cancel(); });
     if (show) { el.hidden = false; }
     var h = el.offsetHeight;
-    var frames = still ? [{ opacity: 0 }, { opacity: 1 }]
-      : [{ height: '0px', opacity: 0, marginTop: '0px', paddingTop: '0px' }, { height: h + 'px', opacity: 1 }];
+    var frames = still ? [{ show: 0 }, { show: 1 }]
+      : [{ show: 0, more: { height: '0px', marginTop: '0px', paddingTop: '0px' } }, { show: 1, more: { height: h + 'px' } }];
     if (!show) { frames.reverse(); }
     el.dataset.going = want;
-    var a = el.animate(frames, { duration: show ? MOVE : QUICK, easing: show ? ARRIVE : LEAVE });
+    var a = paintMove(el, frames, { duration: show ? MOVE : QUICK, easing: show ? ARRIVE : LEAVE });
     a.onfinish = function () { if (el.dataset.going === want) { delete el.dataset.going; if (!show) { el.hidden = true; } } };
   }
 
@@ -1221,8 +1253,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     ghost.removeAttribute('data-id');
     return function () {
       list.insertBefore(ghost, list.children[at] || null);
-      var a = ghost.animate(matchMedia('(prefers-reduced-motion: reduce)').matches ? [{ opacity: 1 }, { opacity: 0 }]
-        : [{ height: h + 'px', opacity: 1 }, { height: '0px', opacity: 0, paddingTop: '0px', paddingBottom: '0px' }],
+      var a = paintMove(ghost, matchMedia('(prefers-reduced-motion: reduce)').matches ? [{ show: 1 }, { show: 0 }]
+        : [{ show: 1, more: { height: h + 'px' } }, { show: 0, more: { height: '0px', paddingTop: '0px', paddingBottom: '0px' } }],
         { duration: QUICK, easing: LEAVE, fill: 'forwards' });
       a.onfinish = function () { ghost.remove(); };
     };
@@ -1232,8 +1264,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     if (!li) { return; }
     var h = li.offsetHeight;
     li.classList.add('arriving');
-    var a = li.animate(matchMedia('(prefers-reduced-motion: reduce)').matches ? [{ opacity: 0 }, { opacity: 1 }]
-      : [{ height: '0px', opacity: 0, paddingTop: '0px', paddingBottom: '0px' }, { height: h + 'px', opacity: 1 }],
+    var a = paintMove(li, matchMedia('(prefers-reduced-motion: reduce)').matches ? [{ show: 0 }, { show: 1 }]
+      : [{ show: 0, more: { height: '0px', paddingTop: '0px', paddingBottom: '0px' } }, { show: 1, more: { height: h + 'px' } }],
       { duration: MOVE, easing: ARRIVE });
     a.onfinish = function () { li.classList.remove('arriving'); };
   }
@@ -1333,6 +1365,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   // A tap runs a view transition that slides the pill across and fades the page (see "Switching tabs" in
   // app.css). The page is named only while one runs, and only the newest switch takes the name off again.
   // asked is the tab last asked for, which wins: it ends a move still running and shows at once.
+  // On an iPhone the bar, the version tag and the pill take part in the transition; elsewhere only the page does, which has
+  // a drawing of its own for good (app.css), and the pill slides by the numbers: anything else lifted out for it blinked.
   var switches = 0, asked = tab;
   function switchTab(t) {
     var n = ++switches;
@@ -1340,15 +1374,21 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     if (moving) {
       moving.skipTransition();
       $('page').style.viewTransitionName = '';
+      if (pill.paintMove) { pill.paintMove.cancel(); }
       if (t !== tab) { showTab(t); }
       return;
     }
+    var dir = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : order.indexOf(t) > order.indexOf(tab) ? 1 : -1;
     if (document.startViewTransition) {
-      var dir = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : order.indexOf(t) > order.indexOf(tab) ? 1 : -1;
       document.documentElement.style.setProperty('--tx-dir', dir);
       try {
         $('page').style.viewTransitionName = 'tx-page';
-        move(function () { if (n === switches) { showTab(t); } }).finished.finally(function () {
+        move(function () {
+          if (n !== switches) { return; }
+          var from = pill.getBoundingClientRect().left;
+          showTab(t);
+          if (!SMOOTH && dir) { paintMove(pill, [{ x: from - pill.getBoundingClientRect().left }, { x: 0 }], { duration: 340, easing: 'cubic-bezier(.3, 1.3, .5, 1)' }); }
+        }).finished.finally(function () {
           if (n === switches) { $('page').style.viewTransitionName = ''; }
         });
         return;
